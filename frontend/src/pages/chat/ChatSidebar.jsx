@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import CreateGroupPanel from './CreateGroupPanel';
+import NewMessagePanel from './NewMessagePanel';
 import { getFileUrl } from '../../api/fileUrl';
+import { createConversationApi } from '../../api/messagesApi';
 import { getIdentityColors } from '../../utils/identityColors';
-import { IoArrowBack, IoArrowRedoOutline, IoCallOutline, IoVideocamOutline } from 'react-icons/io5';
+import { IoArrowBack, IoArrowRedoOutline, IoCallOutline, IoChatbubbleEllipses, IoVideocamOutline } from 'react-icons/io5';
 
 function parseCallEvent(text = '') {
   if (!text.startsWith('CALL_EVENT|')) return null;
@@ -119,21 +121,68 @@ function ChatSidebar({
   onBack,
   setShowGroupInfo,
   setGroupInfo,
+  language,
+  refreshConversations,
 }) {
   const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const [showNewMessage, setShowNewMessage] = useState(false);
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+
+  const handleGroupCreated = async () => {
+    setShowCreateGroup(false);
+    setShowNewMessage(false);
+    await refreshConversations();
+  };
+
+  const handleSelectFriend = async (friend) => {
+    const result = await createConversationApi(friend.id);
+    const conversation = {
+      ...result.conversation,
+      user_id: friend.id,
+      username: friend.username,
+      display_name: friend.display_name || friend.username,
+      avatar: friend.avatar,
+      last_seen: friend.last_seen,
+    };
+
+    setSelectedUserId?.(friend.id);
+    setSelectedConv(conversation);
+    setTypingUserId(null);
+    setMessageMenu(null);
+    setShowGroupInfo(false);
+    setGroupInfo(null);
+    await loadMessages(conversation.id, conversation);
+    setShowNewMessage(false);
+    await refreshConversations();
+  };
+
+  if (showCreateGroup) {
+    return (
+      <div className="chat-sidebar">
+        <CreateGroupPanel
+          onClose={() => setShowCreateGroup(false)}
+          onGroupCreated={handleGroupCreated}
+        />
+      </div>
+    );
+  }
+
+  if (showNewMessage) {
+    return (
+      <div className="chat-sidebar">
+        <NewMessagePanel
+          language={language}
+          onlineUsers={onlineUsers}
+          onBack={() => setShowNewMessage(false)}
+          onCreateGroup={() => setShowCreateGroup(true)}
+          onSelectFriend={handleSelectFriend}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="chat-sidebar">
-      {showCreateGroup && (
-        <CreateGroupPanel
-          onClose={() => setShowCreateGroup(false)}
-          onGroupCreated={async () => {
-            await window.location.reload();
-          }}
-        />
-      )}
-
       <div className="chat-sidebar-content custom-scroll">
         <div className="chat-sidebar-header">
           <button className="mobile-chat-list-back-btn" onClick={onBack}>
@@ -263,6 +312,15 @@ function ChatSidebar({
           );
         })}
       </div>
+
+      <button
+        type="button"
+        className="new-message-fab"
+        onClick={() => setShowNewMessage(true)}
+        aria-label="New message"
+      >
+        <IoChatbubbleEllipses />
+      </button>
     </div>
   );
 }

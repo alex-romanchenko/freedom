@@ -1504,6 +1504,8 @@ useEffect(() => {
           onBack={onBackToHome}
           setShowGroupInfo={setShowGroupInfo}
           setGroupInfo={setGroupInfo}
+          language={language}
+          refreshConversations={refreshConversations}
         />
       <div className="chat-window">
         {selectedConv ? (

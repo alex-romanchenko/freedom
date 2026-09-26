@@ -48,6 +48,7 @@ async function getMyFriends(userId) {
       users.username,
       users.display_name,
       users.avatar,
+      users.last_seen,
       true AS is_following
     FROM follows
     JOIN users ON follows.following_id = users.id
@@ -64,7 +65,8 @@ async function getUserFriendsByUsername(username) {
       friend.id,
       friend.username,
       friend.display_name,
-      friend.avatar
+      friend.avatar,
+      friend.last_seen
     FROM users
     JOIN follows ON follows.follower_id = users.id
     JOIN users AS friend ON follows.following_id = friend.id
