@@ -55,11 +55,10 @@ function ChatHeader({
 
       <div
         onClick={() => {
-          if (isSaved) return;
           if (isGroup) onOpenGroupInfo?.();
           else onOpenContactInfo?.();
         }}
-        style={{ cursor: isSaved ? 'default' : 'pointer' }}
+        style={{ cursor: 'pointer' }}
       >
         {isSaved ? (
           <div className="chat-header-avatar-placeholder saved-messages-avatar">
@@ -88,11 +87,10 @@ function ChatHeader({
         <div
           className="chat-header-name"
           onClick={() => {
-            if (isSaved) return;
             if (isGroup) onOpenGroupInfo?.();
             else onOpenContactInfo?.();
           }}
-          style={{ cursor: isSaved ? 'default' : 'pointer' }}
+          style={{ cursor: 'pointer' }}
         >
           {displayName}
         </div>

@@ -13,6 +13,7 @@ import {
   IoPersonRemoveOutline,
   IoVideocamOutline,
   IoBanOutline,
+  IoBookmarkOutline,
 } from 'react-icons/io5';
 import api from '../../api/api';
 import { getFileUrl } from '../../api/fileUrl';
@@ -21,9 +22,9 @@ import AudioMessagePlayer from './AudioMessagePlayer';
 import ChatMediaGallery from './ChatMediaGallery';
 
 const copy = {
-  uk: { chat: 'Написати', enable: 'Увімкнути', disable: 'Вимкнути', audio: 'Аудіо', video: 'Відео', media: 'Медіа', files: 'Файли', music: 'Музика', voice: 'Голосові', empty: 'У чаті ще немає таких файлів', remove: 'Видалити користувача', block: 'Заблокувати', report: 'Поскаржитись', online: 'Онлайн', last: 'Був(ла) в мережі' },
-  ru: { chat: 'Написать', enable: 'Включить', disable: 'Отключить', audio: 'Звонок', video: 'Видео', media: 'Медиа', files: 'Файлы', music: 'Музыка', voice: 'Голосовые', empty: 'В чате ещё нет таких файлов', remove: 'Удалить контакт', block: 'Заблокировать', report: 'Пожаловаться', online: 'В сети', last: 'Был(а) в сети' },
-  en: { chat: 'Chat', enable: 'Enable', disable: 'Disable', audio: 'Call', video: 'Video', media: 'Media', files: 'Files', music: 'Music', voice: 'Voice', empty: 'There are no such files in this chat yet', remove: 'Remove contact', block: 'Block', report: 'Report', online: 'Online', last: 'Last seen' },
+  uk: { saved: 'Збережене', chat: 'Написати', enable: 'Увімкнути', disable: 'Вимкнути', audio: 'Аудіо', video: 'Відео', media: 'Медіа', files: 'Файли', music: 'Музика', voice: 'Голосові', empty: 'У чаті ще немає таких файлів', remove: 'Видалити користувача', block: 'Заблокувати', report: 'Поскаржитись', online: 'Онлайн', last: 'Був(ла) в мережі' },
+  ru: { saved: 'Сохранённое', chat: 'Написать', enable: 'Включить', disable: 'Отключить', audio: 'Звонок', video: 'Видео', media: 'Медиа', files: 'Файлы', music: 'Музыка', voice: 'Голосовые', empty: 'В чате ещё нет таких файлов', remove: 'Удалить контакт', block: 'Заблокировать', report: 'Пожаловаться', online: 'В сети', last: 'Был(а) в сети' },
+  en: { saved: 'Saved Messages', chat: 'Chat', enable: 'Enable', disable: 'Disable', audio: 'Call', video: 'Video', media: 'Media', files: 'Files', music: 'Music', voice: 'Voice', empty: 'There are no such files in this chat yet', remove: 'Remove contact', block: 'Block', report: 'Report', online: 'Online', last: 'Last seen' },
 };
 
 function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStartCall }) {
@@ -33,7 +34,8 @@ function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStar
   const [menuOpen, setMenuOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(null);
   const labels = copy[language] || copy.en;
-  const online = onlineUsers.includes(String(conversation.user_id));
+  const isSaved = conversation.type === 'saved' || conversation.is_saved === true;
+  const online = !isSaved && onlineUsers.includes(String(conversation.user_id));
 
   useEffect(() => {
     let active = true;
@@ -87,26 +89,26 @@ function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStar
   return <aside className="contact-info-panel">
     <div className="contact-info-topbar">
       <button onClick={() => onClose(false)}><IoClose /></button>
-      <div className="contact-menu-wrap">
+      {!isSaved && <div className="contact-menu-wrap">
         <button onClick={() => setMenuOpen((value) => !value)}><IoEllipsisVertical /></button>
         {menuOpen && <div className="contact-actions-menu">
           <button onClick={() => action('remove')}><IoPersonRemoveOutline />{labels.remove}</button>
           <button onClick={() => action('block')}><IoBanOutline />{labels.block}</button>
           <button onClick={() => action('report')}><IoFlagOutline />{labels.report}</button>
         </div>}
-      </div>
+      </div>}
     </div>
     <div className="contact-info-profile">
-      {conversation.avatar ? <img src={getFileUrl(conversation.avatar)} alt="" /> : <div style={{ background: identity.background }}>{conversation.display_name?.[0] || '?'}</div>}
-      <h2>{conversation.display_name}</h2>
-      <p className={online ? 'contact-online' : ''}>{online ? labels.online : lastSeen ? `${labels.last} ${lastSeen}` : ''}</p>
+      {isSaved ? <div className="saved-messages-avatar"><IoBookmarkOutline /></div> : conversation.avatar ? <img src={getFileUrl(conversation.avatar)} alt="" /> : <div style={{ background: identity.background }}>{conversation.display_name?.[0] || '?'}</div>}
+      <h2>{isSaved ? labels.saved : conversation.display_name}</h2>
+      {!isSaved && <p className={online ? 'contact-online' : ''}>{online ? labels.online : lastSeen ? `${labels.last} ${lastSeen}` : ''}</p>}
     </div>
-    <div className="contact-info-buttons">
+    {!isSaved && <div className="contact-info-buttons">
       <button onClick={() => onClose(false)}><IoChatbubbleOutline /><span>{labels.chat}</span></button>
       <button onClick={toggleMuted}>{muted ? <IoNotificationsOffOutline /> : <IoNotificationsOutline />}<span>{muted ? labels.enable : labels.disable}</span></button>
       <button onClick={() => onStartCall(false)}><IoCallOutline /><span>{labels.audio}</span></button>
       <button onClick={() => onStartCall(true)}><IoVideocamOutline /><span>{labels.video}</span></button>
-    </div>
+    </div>}
     <div className="contact-tabs">{tabs.map(([id, label]) => <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>)}</div>
     <div className={`contact-attachments ${tab === 'media' ? 'grid' : ''}`}>
       {media.length === 0 ? <p>{labels.empty}</p> : media.map((item) => {

@@ -65,9 +65,7 @@ function Chat({
 
 useEffect(() => {
   if (
-    selectedConv?.type === 'group' ||
-    selectedConv?.type === 'saved' ||
-    selectedConv?.is_saved === true
+    selectedConv?.type === 'group'
   ) {
     setShowContactInfo(false);
   }
@@ -1739,9 +1737,7 @@ useEffect(() => {
       {showContactInfo &&
         !showGifSearch &&
         selectedConv &&
-        selectedConv.type !== 'group' &&
-        selectedConv.type !== 'saved' &&
-        selectedConv.is_saved !== true && (
+        selectedConv.type !== 'group' && (
         <ContactInfoPanel
           conversation={selectedConv}
           onlineUsers={onlineUsers}
