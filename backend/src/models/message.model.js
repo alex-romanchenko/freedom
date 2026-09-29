@@ -470,7 +470,11 @@ async function getUserConversations(userId) {
         conversations.id,
         conversations.updated_at,
         false AS is_group,
-        'private' AS type,
+        CASE
+          WHEN conversations.user_one_id = $1
+            AND conversations.user_two_id = $1 THEN 'saved'
+          ELSE 'private'
+        END AS type,
 
         users.id AS user_id,
         users.username,
@@ -884,6 +888,11 @@ async function searchMessages(userId, query, limit = 20, offset = 0) {
       messages.sender_id,
       messages.status,
       conversations.is_group,
+      (
+        conversations.is_group = false
+        AND conversations.user_one_id = $1
+        AND conversations.user_two_id = $1
+      ) AS is_saved,
       conversations.group_name,
       conversations.group_avatar,
       other_user.id AS user_id,
@@ -933,6 +942,7 @@ async function searchMessages(userId, query, limit = 20, offset = 0) {
     senderId: row.sender_id,
     status: row.status,
     isGroup: row.is_group,
+    isSaved: row.is_saved,
     displayName: row.is_group ? row.group_name : row.display_name,
     username: row.is_group ? null : row.username,
     avatar: row.is_group ? row.group_avatar : row.avatar,

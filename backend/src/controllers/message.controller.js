@@ -314,12 +314,7 @@ async function sendMessage(req, res) {
       mediaSha256,
     } = await reuseExistingUploadedMedia(req.file, senderId);
     const audioDuration = Number(req.body.audioDuration || 0);
-
-    if (Number(senderId) === Number(userId)) {
-      return res.status(400).json({
-        message: 'You cannot send message to yourself',
-      });
-    }
+    const isSavedMessage = Number(senderId) === Number(userId);
 
     if (!text && !imagePath && !videoPath && !audioPath && !filePath) {
       return res.status(400).json({
@@ -327,7 +322,7 @@ async function sendMessage(req, res) {
       });
     }
 
-    if (await areUsersBlocked(senderId, userId)) {
+    if (!isSavedMessage && await areUsersBlocked(senderId, userId)) {
       return res.status(403).json({ message: 'Messaging is unavailable' });
     }
 
@@ -361,7 +356,9 @@ const conversationRoom = io.sockets.adapter.rooms.get(
   `conversation_${conversation.id}`
 );
 
-const userRoom = io.sockets.adapter.rooms.get(`user_${userId}`);
+const userRoom = isSavedMessage
+  ? null
+  : io.sockets.adapter.rooms.get(`user_${userId}`);
 
 if (userRoom) {
   const deliveredMessage = await markMessageAsDelivered(message.id);
@@ -383,11 +380,12 @@ io.to(`conversation_${conversation.id}`).emit('newMessage', payload);
 
 emitMessageToUserDevices(io, senderId, conversationRoom, payload);
 
-if (userRoom) {
+if (!isSavedMessage && userRoom) {
   emitMessageToUserDevices(io, userId, conversationRoom, payload);
 }
 
   if (
+    !isSavedMessage &&
     !isUserInConversation(io, userId, conversation.id) &&
     !(await isConversationNotificationsMuted(conversation.id, userId))
   ) {
@@ -777,13 +775,10 @@ async function forwardMessage(req, res) {
         return res.status(400).json({ message: 'User id is required' });
       }
 
-      if (Number(senderId) === Number(userId)) {
-        return res.status(400).json({
-          message: 'You cannot send message to yourself',
-        });
-      }
-
-      if (await areUsersBlocked(senderId, userId)) {
+      if (
+        Number(senderId) !== Number(userId) &&
+        await areUsersBlocked(senderId, userId)
+      ) {
         return res.status(403).json({ message: 'Messaging is unavailable' });
       }
 
@@ -851,9 +846,12 @@ async function forwardMessage(req, res) {
       );
     } else {
       let finalMessage = fullMessage;
-      const userRoom = io.sockets.adapter.rooms.get(`user_${userId}`);
+      const isSavedMessage = Number(senderId) === Number(userId);
+      const userRoom = isSavedMessage
+        ? null
+        : io.sockets.adapter.rooms.get(`user_${userId}`);
 
-      if (userRoom) {
+      if (!isSavedMessage && userRoom) {
         const deliveredMessage = await markMessageAsDelivered(message.id);
 
         if (deliveredMessage) {
@@ -873,11 +871,12 @@ async function forwardMessage(req, res) {
 
       emitMessageToUserDevices(io, senderId, conversationRoom, payload);
 
-      if (userRoom) {
+      if (!isSavedMessage && userRoom) {
         emitMessageToUserDevices(io, userId, conversationRoom, payload);
       }
 
       if (
+        !isSavedMessage &&
         !isUserInConversation(io, userId, targetConversation.id) &&
         !(await isConversationNotificationsMuted(targetConversation.id, userId))
       ) {
