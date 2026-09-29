@@ -293,6 +293,15 @@
     pointer-events: auto;
   }
 
+  .saved-messages-open-btn {
+    position: absolute;
+    right: 46px;
+    width: 38px;
+    height: 38px;
+    z-index: 10;
+    pointer-events: auto;
+  }
+
   .chat-item {
     padding: 14px 42px 14px 10px;
     gap: 14px;

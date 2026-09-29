@@ -448,11 +448,19 @@
   pointer-events: auto;
 }
 
-.create-group-open-btn {
+.create-group-open-btn,
+.saved-messages-open-btn {
   position: absolute;
-  right: 0;
   z-index: 10;
   pointer-events: auto;
+}
+
+.create-group-open-btn {
+  right: 0;
+}
+
+.saved-messages-open-btn {
+  right: 46px;
 }
 
 .chat-sidebar-title-row {

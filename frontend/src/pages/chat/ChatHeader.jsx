@@ -5,8 +5,7 @@ import {
   IoMic,
   IoMicOff,
   IoCameraReverseOutline,
-  
-  
+  IoBookmarkOutline,
 } from 'react-icons/io5';
 import { getFileUrl } from '../../api/fileUrl';
 import { getIdentityColors } from '../../utils/identityColors';
@@ -33,10 +32,16 @@ function ChatHeader({
   setSelectedConv,
 }) {
   const isGroup = selectedConv?.type === 'group';
+  const isSaved = selectedConv?.type === 'saved' || selectedConv?.is_saved === true;
+  const displayName = isSaved
+    ? t('saved_messages', language)
+    : selectedConv?.display_name;
   const identity = getIdentityColors(
     selectedConv?.username || selectedConv?.display_name || selectedConv?.id
   );
-  const status = isGroup
+  const status = isSaved
+    ? ''
+    : isGroup
     ? groupTypingStatus || t('group_chat', language)
     : getChatStatus();
   return (
@@ -50,12 +55,17 @@ function ChatHeader({
 
       <div
         onClick={() => {
+          if (isSaved) return;
           if (isGroup) onOpenGroupInfo?.();
           else onOpenContactInfo?.();
         }}
-        style={{ cursor: 'pointer' }}
+        style={{ cursor: isSaved ? 'default' : 'pointer' }}
       >
-        {selectedConv.avatar ? (
+        {isSaved ? (
+          <div className="chat-header-avatar-placeholder saved-messages-avatar">
+            <IoBookmarkOutline />
+          </div>
+        ) : selectedConv.avatar ? (
           <img
             className="chat-header-avatar"
             src={getFileUrl(selectedConv.avatar)}
@@ -69,7 +79,7 @@ function ChatHeader({
               color: identity.foreground,
             }}
           >
-            {selectedConv.display_name?.[0] || '?'}
+            {displayName?.[0] || '?'}
           </div>
         )}
       </div>
@@ -78,12 +88,13 @@ function ChatHeader({
         <div
           className="chat-header-name"
           onClick={() => {
+            if (isSaved) return;
             if (isGroup) onOpenGroupInfo?.();
             else onOpenContactInfo?.();
           }}
-          style={{ cursor: 'pointer' }}
+          style={{ cursor: isSaved ? 'default' : 'pointer' }}
         >
-          {selectedConv.display_name}
+          {displayName}
         </div>
 
         <span
@@ -95,7 +106,7 @@ function ChatHeader({
         </span>
       </div>
 
-        {!isGroup && (
+        {!isGroup && !isSaved && (
   <>
     {isInCall || isCalling ? (
       <button
@@ -124,7 +135,7 @@ function ChatHeader({
   </>
 )}
 
-      {!isGroup && callStatus && (
+      {!isGroup && !isSaved && callStatus && (
         <div className="call-status">
           <span>{callStatus}</span>
 
@@ -138,7 +149,7 @@ function ChatHeader({
         </div>
       )}
 
-      {!isGroup && isInCall && !isVideoCall && (
+      {!isGroup && !isSaved && isInCall && !isVideoCall && (
         <button
           className={`mute-btn ${isMuted ? 'muted' : ''}`}
           onClick={toggleMute}

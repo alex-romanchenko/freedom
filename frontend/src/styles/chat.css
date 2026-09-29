@@ -165,6 +165,12 @@
   text-overflow: ellipsis;
 }
 
+.saved-messages-avatar {
+  background: #35a7e7 !important;
+  color: #fff !important;
+  font-size: 24px;
+}
+
 .new-message-fab {
   position: absolute;
   right: 20px;

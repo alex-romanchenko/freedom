@@ -1,5 +1,7 @@
 import { getFileUrl } from '../../api/fileUrl';
 import { getIdentityColors } from '../../utils/identityColors';
+import { IoBookmarkOutline } from 'react-icons/io5';
+import { t } from '../../utils/i18n';
 
 function ForwardModal({
   forwardMessageData,
@@ -7,6 +9,7 @@ function ForwardModal({
   selectedConv,
   sendForwardMessage,
   setForwardMessageData,
+  language,
 }) {
   if (!forwardMessageData) return null;
 
@@ -23,13 +26,22 @@ function ForwardModal({
           <div className="forward-list">
             {conversations
               .filter((c) => c.id !== selectedConv?.id)
-              .map((conversation) => (
-                <button
+              .map((conversation) => {
+                const isSaved =
+                  conversation.type === 'saved' || conversation.is_saved === true;
+                const displayName = isSaved
+                  ? t('saved_messages', language)
+                  : conversation.display_name;
+                return <button
                   key={conversation.id}
                   className="forward-user"
                   onClick={() => sendForwardMessage(conversation)}
                 >
-                  {conversation.avatar ? (
+                  {isSaved ? (
+                    <div className="forward-avatar-placeholder saved-messages-avatar">
+                      <IoBookmarkOutline />
+                    </div>
+                  ) : conversation.avatar ? (
                     <img
                       src={getFileUrl(conversation.avatar)}
                       alt=""
@@ -46,13 +58,13 @@ function ForwardModal({
                         ).foreground,
                       }}
                     >
-                      {conversation.display_name?.[0] || '?'}
+                      {displayName?.[0] || '?'}
                     </div>
                   )}
 
-                  <span>{conversation.display_name}</span>
+                  <span>{displayName}</span>
                 </button>
-              ))}
+              })}
           </div>
         )}
 

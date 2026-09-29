@@ -4,7 +4,8 @@ import NewMessagePanel from './NewMessagePanel';
 import { getFileUrl } from '../../api/fileUrl';
 import { createConversationApi } from '../../api/messagesApi';
 import { getIdentityColors } from '../../utils/identityColors';
-import { IoArrowBack, IoArrowRedoOutline, IoCallOutline, IoChatbubbleEllipses, IoVideocamOutline } from 'react-icons/io5';
+import { t } from '../../utils/i18n';
+import { IoArrowBack, IoArrowRedoOutline, IoBookmarkOutline, IoCallOutline, IoChatbubbleEllipses, IoVideocamOutline } from 'react-icons/io5';
 
 function parseCallEvent(text = '') {
   if (!text.startsWith('CALL_EVENT|')) return null;
@@ -156,6 +157,36 @@ function ChatSidebar({
     await refreshConversations();
   };
 
+  const openConversation = async (conversation) => {
+    setSelectedUserId?.(null);
+    setSelectedConv(conversation);
+    setTypingUserId(null);
+    setMessageMenu(null);
+    setShowGroupInfo(false);
+    setGroupInfo(null);
+    await loadMessages(conversation.id, conversation);
+  };
+
+  const handleOpenSavedMessages = async () => {
+    let conversation = conversations.find(
+      (item) => item.type === 'saved' || item.is_saved === true
+    );
+
+    if (!conversation) {
+      const currentUserId = Number(currentUser.id);
+      if (!currentUserId) return;
+      const result = await createConversationApi(currentUserId);
+      conversation = {
+        ...result.conversation,
+        user_id: currentUserId,
+        type: 'saved',
+      };
+      await refreshConversations();
+    }
+
+    await openConversation(conversation);
+  };
+
   if (showCreateGroup) {
     return (
       <div className="chat-sidebar">
@@ -193,6 +224,15 @@ function ChatSidebar({
             <h3>Chats</h3>
 
             <button
+              className="saved-messages-open-btn"
+              onClick={handleOpenSavedMessages}
+              title={t('saved_messages', language)}
+              aria-label={t('saved_messages', language)}
+            >
+              <IoBookmarkOutline />
+            </button>
+
+            <button
               className="create-group-open-btn"
               onClick={() => setShowCreateGroup(true)}
             >
@@ -206,8 +246,12 @@ function ChatSidebar({
         )}
 
         {conversations.map((c) => {
+          const isSaved = c.type === 'saved' || c.is_saved === true;
+          const displayName = isSaved
+            ? t('saved_messages', language)
+            : c.display_name;
           const identityColors = getIdentityColors(
-            c.username || c.user_id || c.id || c.display_name
+            c.username || c.user_id || c.id || displayName
           );
           const reactionText = reactionPreviewText(c.reaction_preview);
 
@@ -215,23 +259,20 @@ function ChatSidebar({
             <div
             key={c.id}
             onClick={async () => {
-              setSelectedUserId?.(null);
-              setSelectedConv(c);
-              setTypingUserId(null);
-              setMessageMenu(null);
-              setShowGroupInfo(false);
-              setGroupInfo(null);
-
-              await loadMessages(c.id, c);
+              await openConversation(c);
             }}
             className={`chat-item ${selectedConv?.id === c.id ? 'active' : ''}`}
           >
             <div
               className={`chat-avatar-wrap ${
-                onlineUsers.includes(String(c.user_id)) ? 'online' : ''
+                !isSaved && onlineUsers.includes(String(c.user_id)) ? 'online' : ''
               }`}
             >
-              {c.avatar ? (
+              {isSaved ? (
+                <div className="chat-avatar-placeholder saved-messages-avatar">
+                  <IoBookmarkOutline />
+                </div>
+              ) : c.avatar ? (
                 <img
                   className="chat-avatar"
                   src={getFileUrl(c.avatar)}
@@ -245,7 +286,7 @@ function ChatSidebar({
                     color: identityColors.foreground,
                   }}
                 >
-                  {c.display_name?.[0] || '?'}
+                  {displayName?.[0] || '?'}
                 </div>
               )}
             </div>
@@ -253,9 +294,9 @@ function ChatSidebar({
             <div className="chat-item-content">
               <div className="chat-item-top">
                 <div className="chat-list-name-row">
-                  <strong>{c.display_name}</strong>
+                  <strong>{displayName}</strong>
 
-                  {onlineUsers.includes(String(c.user_id)) && (
+                  {!isSaved && onlineUsers.includes(String(c.user_id)) && (
                     <span className="chat-list-online-dot"></span>
                   )}
                 </div>

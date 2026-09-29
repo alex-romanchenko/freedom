@@ -64,8 +64,14 @@ function Chat({
   );
 
 useEffect(() => {
-  if (selectedConv?.type === 'group') setShowContactInfo(false);
-}, [selectedConv?.id, selectedConv?.type]);
+  if (
+    selectedConv?.type === 'group' ||
+    selectedConv?.type === 'saved' ||
+    selectedConv?.is_saved === true
+  ) {
+    setShowContactInfo(false);
+  }
+}, [selectedConv?.id, selectedConv?.type, selectedConv?.is_saved]);
 
 useEffect(() => {
   if (selectedConv?.type !== 'group') return;
@@ -1023,6 +1029,9 @@ const renderCallAvatar = (className) => {
 
   const getChatStatus = () => {
     if (!selectedConv) return '';
+    if (selectedConv.type === 'saved' || selectedConv.is_saved === true) {
+      return '';
+    }
 
     const userId = String(selectedConv.user_id);
 
@@ -1589,6 +1598,8 @@ useEffect(() => {
                   onOpenUser={onOpenUser}
                   onStartCall={(withVideo) =>
                     selectedConv?.type !== 'group' &&
+                    selectedConv?.type !== 'saved' &&
+                    selectedConv?.is_saved !== true &&
                     startCall(selectedConv.user_id, withVideo)
                   }
                   parseForwardMessage={parseForwardMessage}
@@ -1613,6 +1624,7 @@ useEffect(() => {
                 selectedConv={selectedConv}
                 sendForwardMessage={sendForwardMessage}
                 setForwardMessageData={setForwardMessageData}
+                language={language}
               />
 
              <MessageContextMenu
@@ -1724,7 +1736,12 @@ useEffect(() => {
           language={language}
         />
       )}
-      {showContactInfo && !showGifSearch && selectedConv && selectedConv.type !== 'group' && (
+      {showContactInfo &&
+        !showGifSearch &&
+        selectedConv &&
+        selectedConv.type !== 'group' &&
+        selectedConv.type !== 'saved' &&
+        selectedConv.is_saved !== true && (
         <ContactInfoPanel
           conversation={selectedConv}
           onlineUsers={onlineUsers}
