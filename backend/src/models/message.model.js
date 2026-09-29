@@ -3,14 +3,17 @@ const pool = require('../db');
 async function findOrCreateConversation(userId, otherUserId) {
   const userOneId = Math.min(Number(userId), Number(otherUserId));
   const userTwoId = Math.max(Number(userId), Number(otherUserId));
+  const isSaved = userOneId === userTwoId;
 
   const result = await pool.query(
-    `INSERT INTO conversations (user_one_id, user_two_id)
-     VALUES ($1, $2)
+    `INSERT INTO conversations (user_one_id, user_two_id, is_saved)
+     VALUES ($1, $2, $3)
      ON CONFLICT (user_one_id, user_two_id)
-     DO UPDATE SET user_one_id = EXCLUDED.user_one_id
+     DO UPDATE SET
+       user_one_id = EXCLUDED.user_one_id,
+       is_saved = conversations.is_saved OR EXCLUDED.is_saved
      RETURNING *`,
-    [userOneId, userTwoId]
+    [userOneId, userTwoId, isSaved]
   );
 
   return result.rows[0];
@@ -223,6 +226,18 @@ async function getGroupPushRecipientIds(conversationId) {
 }
 
 async function ensureMessageReactionsTable() {
+  await pool.query(`
+    ALTER TABLE conversations
+    ADD COLUMN IF NOT EXISTS is_saved BOOLEAN NOT NULL DEFAULT FALSE;
+
+    ALTER TABLE conversations
+    DROP CONSTRAINT IF EXISTS conversations_check;
+
+    ALTER TABLE conversations
+    ADD CONSTRAINT conversations_check
+    CHECK (user_one_id <> user_two_id OR is_saved = TRUE);
+  `);
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS message_reactions (
       id SERIAL PRIMARY KEY,
@@ -471,8 +486,7 @@ async function getUserConversations(userId) {
         conversations.updated_at,
         false AS is_group,
         CASE
-          WHEN conversations.user_one_id = $1
-            AND conversations.user_two_id = $1 THEN 'saved'
+          WHEN conversations.is_saved = true THEN 'saved'
           ELSE 'private'
         END AS type,
 
@@ -890,8 +904,7 @@ async function searchMessages(userId, query, limit = 20, offset = 0) {
       conversations.is_group,
       (
         conversations.is_group = false
-        AND conversations.user_one_id = $1
-        AND conversations.user_two_id = $1
+        AND conversations.is_saved = true
       ) AS is_saved,
       conversations.group_name,
       conversations.group_avatar,
