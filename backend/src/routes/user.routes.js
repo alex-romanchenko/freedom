@@ -2,7 +2,8 @@ const express = require('express');
 const authMiddleware = require('../middleware/auth.middleware');
 const { getMyProfile, updateMyProfile, updateMyLanguage, getUserProfile, searchUsersController, 
     updateMyAvatar, saveFcmTokenController, deleteFcmTokenController,
-    updateMyHeaderImage, getWhoToFollow, deleteMyAccount } = require('../controllers/user.controller');
+    updateMyHeaderImage, getWhoToFollow, dismissWhoToFollow,
+    getFeedOnboarding, dismissFeedOnboarding, deleteMyAccount } = require('../controllers/user.controller');
 const uploadAvatar = require('../middleware/uploadAvatar');
 const uploadHeader = require('../middleware/uploadHeader');
 
@@ -10,6 +11,9 @@ const uploadHeader = require('../middleware/uploadHeader');
 const router = express.Router();
 router.get('/me', authMiddleware, getMyProfile);
 router.get('/who-to-follow', authMiddleware, getWhoToFollow);
+router.delete('/who-to-follow/:userId', authMiddleware, dismissWhoToFollow);
+router.get('/feed-onboarding', authMiddleware, getFeedOnboarding);
+router.post('/feed-onboarding/:tipId/dismiss', authMiddleware, dismissFeedOnboarding);
 router.get('/search', authMiddleware, searchUsersController);
 router.get('/:username', authMiddleware, getUserProfile);
 router.put('/me', authMiddleware, updateMyProfile);

@@ -3,6 +3,11 @@ import socket from '../socket';
 import { getFollowingPostsApi, getMyPostsApi } from '../api/postsApi';
 import CreatePostForm from '../components/CreatePostForm';
 import PostCard from '../components/PostCard';
+import FeedRecommendations from '../components/FeedRecommendations';
+import {
+  dismissWhoToFollowApi,
+  getWhoToFollowApi,
+} from '../api/usersApi';
 import { t } from '../utils/i18n';
 
 const LIMIT = 20;
@@ -13,6 +18,37 @@ function Feed({ onOpenUser, onPostClick, language }) {
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  const [recommendations, setRecommendations] = useState([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(true);
+
+  const loadRecommendations = async () => {
+    setRecommendationsLoading(true);
+    try {
+      setRecommendations(await getWhoToFollowApi(20));
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setRecommendationsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadRecommendations();
+  }, []);
+
+  const dismissRecommendation = async (user) => {
+    setRecommendations((current) => current.filter((item) => item.id !== user.id));
+    try {
+      await dismissWhoToFollowApi(user.id);
+    } catch (error) {
+      console.error(error);
+      loadRecommendations();
+    }
+  };
+
+  const removeFollowedRecommendation = (user) => {
+    setRecommendations((current) => current.filter((item) => item.id !== user.id));
+  };
 
   const fetchPosts = async (reset = false) => {
     if (loading) return;
@@ -54,6 +90,57 @@ function Feed({ onOpenUser, onPostClick, language }) {
     setHasMore(true);
     fetchPosts(true);
   }, [activeTab]);
+
+  const feedItems = [];
+  const firstRecommendationAfter = posts.length <= 1 ? posts.length : 2;
+
+  posts.forEach((post, index) => {
+    feedItems.push(
+      <PostCard
+        key={`post-${post.id}`}
+        post={post}
+        onUserClick={onOpenUser}
+        onPostClick={onPostClick}
+        canManage={activeTab === 'my'}
+        language={language}
+        onPostChanged={() => fetchPosts(true)}
+      />
+    );
+
+    const shownPostCount = index + 1;
+    if (
+      recommendations.length > 0 &&
+      firstRecommendationAfter > 0 &&
+      shownPostCount >= firstRecommendationAfter &&
+      (shownPostCount - firstRecommendationAfter) % 10 === 0
+    ) {
+      feedItems.push(
+        <FeedRecommendations
+          key={`recommendations-${shownPostCount}`}
+          placement={`after-${shownPostCount}`}
+          users={recommendations}
+          language={language}
+          onOpenUser={onOpenUser}
+          onDismiss={dismissRecommendation}
+          onFollowed={removeFollowedRecommendation}
+        />
+      );
+    }
+  });
+
+  if (posts.length === 0 && recommendations.length > 0) {
+    feedItems.push(
+      <FeedRecommendations
+        key="recommendations-empty-feed"
+        placement="empty-feed"
+        users={recommendations}
+        language={language}
+        onOpenUser={onOpenUser}
+        onDismiss={dismissRecommendation}
+        onFollowed={removeFollowedRecommendation}
+      />
+    );
+  }
 
   useEffect(() => {
     const handleScroll = () => {
@@ -116,7 +203,7 @@ function Feed({ onOpenUser, onPostClick, language }) {
         onPostCreated={() => fetchPosts(true)}
       />
 
-      {posts.length === 0 && !loading && (
+      {posts.length === 0 && !loading && !recommendationsLoading && recommendations.length === 0 && (
         <p className="empty-text">
           {activeTab === 'my'
             ? t('you_have_no_posts', language)
@@ -124,17 +211,7 @@ function Feed({ onOpenUser, onPostClick, language }) {
         </p>
       )}
 
-      {posts.map((post) => (
-        <PostCard
-          key={post.id}
-          post={post}
-          onUserClick={onOpenUser}
-          onPostClick={onPostClick}
-          canManage={activeTab === 'my'}
-          language={language}
-          onPostChanged={() => fetchPosts(true)}
-        />
-      ))}
+      {feedItems}
 
       {loading && <p className="empty-text">{t('loading', language)}</p>}
 

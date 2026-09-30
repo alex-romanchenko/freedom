@@ -593,6 +593,134 @@
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.28);
 }
 
+/* INLINE PEOPLE RECOMMENDATIONS */
+
+.feed-recommendations {
+  margin: 18px 10%;
+  padding: 16px 0 18px;
+  border-radius: 20px;
+  background: var(--bg, #fff);
+  color: var(--text-h, #111827);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.11);
+  overflow: hidden;
+}
+
+.feed-recommendations h3 {
+  margin: 0 18px 14px;
+  text-align: left;
+  font-size: 19px;
+}
+
+.feed-recommendations-scroll {
+  display: flex;
+  gap: 12px;
+  padding: 0 16px 8px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.feed-recommendation-card {
+  position: relative;
+  flex: 0 0 190px;
+  min-height: 260px;
+  padding: 18px 13px 13px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 18px;
+  background: var(--bg, #fff);
+  color: var(--text-h, #111827);
+  box-shadow: 0 5px 15px rgba(15, 23, 42, 0.1);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+}
+
+.feed-recommendation-close {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text, #64748b);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.feed-recommendation-close:hover {
+  background: rgba(100, 116, 139, 0.14);
+}
+
+.feed-recommendation-close svg {
+  width: 21px;
+  height: 21px;
+}
+
+.feed-recommendation-profile {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+
+.feed-recommendation-profile img,
+.feed-recommendation-avatar {
+  width: 96px;
+  height: 96px;
+  margin: 4px 0 12px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.feed-recommendation-profile strong {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+.feed-recommendation-reason {
+  min-height: 34px;
+  margin-top: 5px;
+  color: var(--text, #64748b);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.feed-recommendation-card > .follow-btn {
+  width: 100%;
+  min-height: 38px;
+  border-radius: 11px;
+}
+
+@media (max-width: 1100px) {
+  .feed-recommendations {
+    margin-inline: 5%;
+  }
+}
+
+@media (max-width: 768px) {
+  .feed-recommendations {
+    margin-inline: 12px;
+  }
+}
+
 .post-details-actions {
   display: flex;
   align-items: center;

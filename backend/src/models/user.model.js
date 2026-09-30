@@ -202,27 +202,79 @@ async function updateUserHeaderImage(id, headerImage) {
   return result.rows[0];
 }
 
-async function getUsersForFollow(currentUserId) {
+async function getUsersForFollow(currentUserId, limit = 20) {
   const result = await pool.query(`
-    SELECT 
-      users.id,
-      users.username,
-      users.display_name,
-      users.avatar,
-      CASE 
-        WHEN follows.id IS NOT NULL THEN true
-        ELSE false
-      END AS is_following
-    FROM users
-    LEFT JOIN follows
-      ON follows.following_id = users.id
-     AND follows.follower_id = $1
-    WHERE users.id != $1
-    ORDER BY users.created_at DESC
-    LIMIT 5
-  `, [currentUserId]);
+    SELECT
+      candidate.id,
+      candidate.username,
+      candidate.display_name,
+      candidate.avatar,
+      false AS is_following,
+      (
+        SELECT COUNT(*)::int
+        FROM follows my_connection
+        JOIN follows candidate_connection
+          ON candidate_connection.following_id = my_connection.following_id
+         AND candidate_connection.follower_id = candidate.id
+        WHERE my_connection.follower_id = $1
+          AND my_connection.following_id <> candidate.id
+      ) AS mutual_friends_count
+    FROM users candidate
+    WHERE candidate.id <> $1
+      AND NOT EXISTS (
+        SELECT 1
+        FROM follows existing_follow
+        WHERE existing_follow.follower_id = $1
+          AND existing_follow.following_id = candidate.id
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM user_recommendation_dismissals dismissed
+        WHERE dismissed.user_id = $1
+          AND dismissed.dismissed_user_id = candidate.id
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM user_blocks blocked
+        WHERE (blocked.blocker_id = $1 AND blocked.blocked_id = candidate.id)
+           OR (blocked.blocker_id = candidate.id AND blocked.blocked_id = $1)
+      )
+    ORDER BY mutual_friends_count DESC, RANDOM()
+    LIMIT $2
+  `, [currentUserId, limit]);
 
   return result.rows;
+}
+
+async function dismissUserRecommendation(userId, dismissedUserId) {
+  await pool.query(
+    `INSERT INTO user_recommendation_dismissals (user_id, dismissed_user_id)
+     VALUES ($1, $2)
+     ON CONFLICT (user_id, dismissed_user_id) DO NOTHING`,
+    [userId, dismissedUserId]
+  );
+}
+
+async function getFeedOnboardingDismissals(userId) {
+  const result = await pool.query(
+    `SELECT tip_id, action
+     FROM feed_onboarding_dismissals
+     WHERE user_id = $1
+     ORDER BY created_at`,
+    [userId]
+  );
+
+  return result.rows;
+}
+
+async function dismissFeedOnboardingTip(userId, tipId, action) {
+  await pool.query(
+    `INSERT INTO feed_onboarding_dismissals (user_id, tip_id, action)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (user_id, tip_id)
+     DO UPDATE SET action = EXCLUDED.action, created_at = NOW()`,
+    [userId, tipId, action]
+  );
 }
 
 async function saveFcmToken(userId, token, platform = 'android') {
@@ -332,6 +384,9 @@ module.exports = {
   updateUserAvatar,
   updateUserHeaderImage,
   getUsersForFollow,
+  dismissUserRecommendation,
+  getFeedOnboardingDismissals,
+  dismissFeedOnboardingTip,
   saveFcmToken,
   getFcmTokensByUserId,
   deleteFcmToken,

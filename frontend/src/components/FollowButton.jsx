@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { followUserApi, unfollowUserApi } from '../api/followApi';
 import { t } from '../utils/i18n';
 
-function FollowButton({ userId, initialIsFollowing = false, language }) {
+function FollowButton({ userId, initialIsFollowing = false, language, onChanged }) {
   const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
 
   const handleClick = async () => {
@@ -10,9 +10,11 @@ function FollowButton({ userId, initialIsFollowing = false, language }) {
       if (isFollowing) {
         await unfollowUserApi(userId);
         setIsFollowing(false);
+        onChanged?.(false);
       } else {
         await followUserApi(userId);
         setIsFollowing(true);
+        onChanged?.(true);
       }
     } catch (err) {
       console.error(err);

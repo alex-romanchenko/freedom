@@ -7,6 +7,9 @@ const {
   updateUserAvatar,
   updateUserHeaderImage,
   getUsersForFollow,
+  dismissUserRecommendation,
+  getFeedOnboardingDismissals,
+  dismissFeedOnboardingTip,
   saveFcmToken,
   deleteFcmToken,
 } = require('../models/user.model');
@@ -266,8 +269,12 @@ async function updateMyHeaderImage(req, res) {
 async function getWhoToFollow(req, res) {
   try {
     const userId = req.user.id;
+    const requestedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isFinite(requestedLimit)
+      ? Math.min(Math.max(requestedLimit, 1), 20)
+      : 20;
 
-    const users = await getUsersForFollow(userId);
+    const users = await getUsersForFollow(userId, limit);
 
     res.json(users);
   } catch (err) {
@@ -325,6 +332,65 @@ async function deleteFcmTokenController(req, res) {
   } catch (error) {
     res.status(500).json({
       message: 'Error deleting FCM token',
+      error: error.message,
+    });
+  }
+}
+
+async function dismissWhoToFollow(req, res) {
+  try {
+    const dismissedUserId = Number.parseInt(req.params.userId, 10);
+    if (!Number.isInteger(dismissedUserId) || dismissedUserId <= 0) {
+      return res.status(400).json({ message: 'Invalid user id' });
+    }
+    if (dismissedUserId === Number(req.user.id)) {
+      return res.status(400).json({ message: 'Cannot dismiss yourself' });
+    }
+
+    await dismissUserRecommendation(req.user.id, dismissedUserId);
+    return res.status(204).send();
+  } catch (error) {
+    return res.status(500).json({
+      message: 'Error dismissing recommendation',
+      error: error.message,
+    });
+  }
+}
+
+const feedTipIds = new Set([
+  'find-friend',
+  'chat-background',
+  'app-background',
+  'music-player',
+]);
+
+async function getFeedOnboarding(req, res) {
+  try {
+    const dismissed = await getFeedOnboardingDismissals(req.user.id);
+    return res.json({
+      dismissedTipIds: dismissed.map((item) => item.tip_id),
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: 'Error getting feed onboarding state',
+      error: error.message,
+    });
+  }
+}
+
+async function dismissFeedOnboarding(req, res) {
+  try {
+    const tipId = String(req.params.tipId || '');
+    const action = req.body?.action === 'understood' ? 'understood' : 'hidden';
+    if (!feedTipIds.has(tipId)) {
+      return res.status(400).json({ message: 'Unknown onboarding tip' });
+    }
+
+    await dismissFeedOnboardingTip(req.user.id, tipId, action);
+    return res.status(204).send();
+  } catch (error) {
+    return res.status(500).json({
+      message: 'Error dismissing feed onboarding tip',
       error: error.message,
     });
   }
@@ -514,6 +580,9 @@ module.exports = {
   updateMyAvatar,
   updateMyHeaderImage,
   getWhoToFollow,
+  dismissWhoToFollow,
+  getFeedOnboarding,
+  dismissFeedOnboarding,
   saveFcmTokenController,
   deleteFcmTokenController,
   deleteMyAccount,

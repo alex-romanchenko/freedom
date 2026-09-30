@@ -103,6 +103,9 @@ const DICTIONARY = {
     search: 'Search',
     no_users_found: 'No users found',
     who_to_follow: 'Who to follow',
+    suggested_for_you: 'Suggested for you',
+    mutual_friends_count: '{count} mutual friends',
+    hide_recommendation: 'Hide recommendation',
     popular_posts: 'Popular posts',
     follow: 'Follow',
     following: 'Following',
@@ -270,6 +273,9 @@ const DICTIONARY = {
     search: 'Пошук',
     no_users_found: 'Користувача не знайдено',
     who_to_follow: 'На кого підписатися',
+    suggested_for_you: 'Рекомендовані для вас',
+    mutual_friends_count: 'Спільних друзів: {count}',
+    hide_recommendation: 'Приховати рекомендацію',
     popular_posts: 'Популярні пости',
     follow: 'Підписатися',
     following: 'Підписані',
@@ -437,6 +443,9 @@ const DICTIONARY = {
     search: 'Поиск',
     no_users_found: 'Пользователь не найден',
     who_to_follow: 'На кого подписаться',
+    suggested_for_you: 'Рекомендации для вас',
+    mutual_friends_count: 'Общих друзей: {count}',
+    hide_recommendation: 'Скрыть рекомендацию',
     popular_posts: 'Популярные посты',
     follow: 'Подписаться',
     following: 'Подписаны',
@@ -511,8 +520,12 @@ export function getStoredLanguage() {
   }
 }
 
-export function t(key, language = getStoredLanguage()) {
-  return DICTIONARY[language]?.[key] || DICTIONARY.en[key] || key;
+export function t(key, language = getStoredLanguage(), values = {}) {
+  const template = DICTIONARY[language]?.[key] || DICTIONARY.en[key] || key;
+  return Object.entries(values).reduce(
+    (result, [name, value]) => result.replaceAll(`{${name}}`, String(value)),
+    template
+  );
 }
 
 export function translateServerMessage(message, language = getStoredLanguage()) {

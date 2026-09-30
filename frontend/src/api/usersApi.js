@@ -35,7 +35,11 @@ export async function searchUsersApi(query) {
   return res.data;
 }
 
-export async function getWhoToFollowApi() {
-  const res = await api.get('/users/who-to-follow');
+export async function getWhoToFollowApi(limit = 20) {
+  const res = await api.get(`/users/who-to-follow?limit=${limit}`);
   return res.data;
+}
+
+export async function dismissWhoToFollowApi(userId) {
+  await api.delete(`/users/who-to-follow/${userId}`);
 }
