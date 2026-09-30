@@ -22,6 +22,9 @@ function FeedRecommendations({
           const colors = getIdentityColors(user.username || user.id);
           const name = user.display_name || user.username;
           const mutualCount = Number(user.mutual_friends_count || 0);
+          const mutualFriends = Array.isArray(user.mutual_friends)
+            ? user.mutual_friends.slice(0, 3)
+            : [];
 
           return (
             <article className="feed-recommendation-card" key={`${placement}-${user.id}`}>
@@ -53,9 +56,41 @@ function FeedRecommendations({
                 )}
                 <strong title={name}>{name}</strong>
                 <span className="feed-recommendation-reason">
-                  {mutualCount > 0
-                    ? t('mutual_friends_count', language, { count: mutualCount })
-                    : `@${user.username || ''}`}
+                  {mutualCount > 0 ? (
+                    <>
+                      {mutualFriends.length > 0 && (
+                        <span className="feed-mutual-avatars" aria-hidden="true">
+                          {mutualFriends.map((friend) => {
+                            const friendName = friend.display_name || friend.username || '?';
+                            const friendColors = getIdentityColors(friend.username || friend.id);
+                            return friend.avatar ? (
+                              <img
+                                key={friend.id}
+                                src={getFileUrl(friend.avatar)}
+                                alt=""
+                              />
+                            ) : (
+                              <span
+                                key={friend.id}
+                                className="feed-mutual-avatar-placeholder"
+                                style={{
+                                  backgroundColor: friendColors.background,
+                                  color: friendColors.foreground,
+                                }}
+                              >
+                                {friendName[0]}
+                              </span>
+                            );
+                          })}
+                        </span>
+                      )}
+                      <span>
+                        {t('mutual_friends_count', language, { count: mutualCount })}
+                      </span>
+                    </>
+                  ) : (
+                    `@${user.username || ''}`
+                  )}
                 </span>
               </button>
               <FollowButton

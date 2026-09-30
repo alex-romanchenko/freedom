@@ -273,8 +273,9 @@ async function getWhoToFollow(req, res) {
     const limit = Number.isFinite(requestedLimit)
       ? Math.min(Math.max(requestedLimit, 1), 20)
       : 20;
+    const sort = req.query.sort === 'recent' ? 'recent' : 'recommended';
 
-    const users = await getUsersForFollow(userId, limit);
+    const users = await getUsersForFollow(userId, limit, sort);
 
     res.json(users);
   } catch (err) {

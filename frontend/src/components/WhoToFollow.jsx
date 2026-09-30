@@ -11,7 +11,7 @@ function WhoToFollow({ onOpenUser, language }) {
   useEffect(() => {
     async function load() {
       try {
-        const data = await getWhoToFollowApi(5);
+        const data = await getWhoToFollowApi(5, 'recent');
         setUsers(data);
       } catch (err) {
         console.error(err);

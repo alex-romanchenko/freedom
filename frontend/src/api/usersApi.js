@@ -35,8 +35,9 @@ export async function searchUsersApi(query) {
   return res.data;
 }
 
-export async function getWhoToFollowApi(limit = 20) {
-  const res = await api.get(`/users/who-to-follow?limit=${limit}`);
+export async function getWhoToFollowApi(limit = 20, sort = 'recommended') {
+  const params = new URLSearchParams({ limit: String(limit), sort });
+  const res = await api.get(`/users/who-to-follow?${params.toString()}`);
   return res.data;
 }
 

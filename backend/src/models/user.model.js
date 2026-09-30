@@ -202,13 +202,18 @@ async function updateUserHeaderImage(id, headerImage) {
   return result.rows[0];
 }
 
-async function getUsersForFollow(currentUserId, limit = 20) {
+async function getUsersForFollow(currentUserId, limit = 20, sort = 'recommended') {
+  const orderBy = sort === 'recent'
+    ? 'candidate.created_at DESC, candidate.id DESC'
+    : 'mutual_friends_count DESC, RANDOM()';
+
   const result = await pool.query(`
     SELECT
       candidate.id,
       candidate.username,
       candidate.display_name,
       candidate.avatar,
+      candidate.created_at,
       false AS is_following,
       (
         SELECT COUNT(*)::int
@@ -218,7 +223,36 @@ async function getUsersForFollow(currentUserId, limit = 20) {
          AND candidate_connection.follower_id = candidate.id
         WHERE my_connection.follower_id = $1
           AND my_connection.following_id <> candidate.id
-      ) AS mutual_friends_count
+      ) AS mutual_friends_count,
+      COALESCE((
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'id', mutual_user.id,
+            'username', mutual_user.username,
+            'display_name', mutual_user.display_name,
+            'avatar', mutual_user.avatar
+          )
+          ORDER BY mutual_user.created_at DESC, mutual_user.id DESC
+        )
+        FROM (
+          SELECT
+            shared_user.id,
+            shared_user.username,
+            shared_user.display_name,
+            shared_user.avatar,
+            shared_user.created_at
+          FROM follows my_connection
+          JOIN follows candidate_connection
+            ON candidate_connection.following_id = my_connection.following_id
+           AND candidate_connection.follower_id = candidate.id
+          JOIN users shared_user
+            ON shared_user.id = my_connection.following_id
+          WHERE my_connection.follower_id = $1
+            AND my_connection.following_id <> candidate.id
+          ORDER BY shared_user.created_at DESC, shared_user.id DESC
+          LIMIT 3
+        ) mutual_user
+      ), '[]'::jsonb) AS mutual_friends
     FROM users candidate
     WHERE candidate.id <> $1
       AND NOT EXISTS (
@@ -239,7 +273,7 @@ async function getUsersForFollow(currentUserId, limit = 20) {
         WHERE (blocked.blocker_id = $1 AND blocked.blocked_id = candidate.id)
            OR (blocked.blocker_id = candidate.id AND blocked.blocked_id = $1)
       )
-    ORDER BY mutual_friends_count DESC, RANDOM()
+    ORDER BY ${orderBy}
     LIMIT $2
   `, [currentUserId, limit]);
 
