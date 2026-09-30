@@ -611,6 +611,10 @@
   font-size: 19px;
 }
 
+.feed-recommendations-track {
+  position: relative;
+}
+
 .feed-recommendations-scroll {
   display: flex;
   gap: 12px;
@@ -618,7 +622,55 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-snap-type: x proximity;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+
+.feed-recommendations-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.feed-recommendations-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--border, #e5e7eb) 80%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg, #fff) 94%, transparent);
+  color: var(--text-h, #111827);
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.24);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+  backdrop-filter: blur(8px);
+}
+
+.feed-recommendations-arrow:hover {
+  transform: translateY(-50%) scale(1.06);
+  box-shadow: 0 7px 22px rgba(15, 23, 42, 0.3);
+}
+
+.feed-recommendations-arrow:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.35);
+  outline-offset: 2px;
+}
+
+.feed-recommendations-arrow svg {
+  width: 24px;
+  height: 24px;
+}
+
+.feed-recommendations-arrow-left {
+  left: 8px;
+}
+
+.feed-recommendations-arrow-right {
+  right: 8px;
 }
 
 .feed-recommendation-card {
