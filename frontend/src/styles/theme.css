@@ -154,6 +154,10 @@ body.dark .message-row.theirs .call-event-bubble {
   border-color: var(--border);
 }
 
+body.dark .messages-list {
+  background: var(--page-bg);
+}
+
 body.dark .call-event-bubble,
 body.dark .chat-file-preview span,
 body.dark .chat-attach-menu button,
@@ -209,6 +213,24 @@ body.dark .secondary-btn:hover,
 body.dark .follow-btn.following:hover,
 body.dark .post-actions button:hover {
   background: var(--surface-selected);
+}
+
+body.dark .desktop-layout.chat-mode .chat-back-sidebar-btn,
+body.dark .delete-dialog-btn {
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+body.dark .desktop-layout.chat-mode .chat-back-sidebar-btn:hover {
+  background: var(--surface-selected);
+  color: var(--text-primary);
+}
+
+body.dark .delete-dialog-btn:hover {
+  background: #3a2025;
+  color: #f87171;
+  border-color: #5f2931;
 }
 
 body.dark .notification-card.unread {
