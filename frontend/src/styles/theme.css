@@ -1,0 +1,262 @@
+/* SYSTEM COLOR SCHEME
+   Keep browser-native controls and application surfaces on the same palette.
+   The body.dark class is synchronized with prefers-color-scheme in main.jsx. */
+
+body {
+  color-scheme: light;
+  --page-bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-hover: #f3f4f6;
+  --surface-selected: #e5e7eb;
+  --input-bg: #ffffff;
+  --text-primary: #111827;
+  --text-muted: #64748b;
+  --input-placeholder: #7b8493;
+}
+
+body.dark {
+  color-scheme: dark;
+  --page-bg: #0b0e13;
+  --bg: #0b0e13;
+  --surface: #12161d;
+  --surface-raised: #171c24;
+  --surface-hover: #202630;
+  --surface-selected: #293241;
+  --input-bg: #191e26;
+  --text: #aeb6c4;
+  --text-h: #f8fafc;
+  --text-primary: #f1f5f9;
+  --text-muted: #a0aabc;
+  --input-placeholder: #8f9aac;
+  --border: #303846;
+  background: var(--page-bg);
+  color: var(--text-primary);
+}
+
+body.dark #root,
+body.dark .desktop-layout,
+body.dark .feed-page,
+body.dark .post-details,
+body.dark .profile-page,
+body.dark .photos-page,
+body.dark .notifications-page,
+body.dark .page {
+  background: var(--page-bg);
+  color: var(--text-primary);
+}
+
+body.dark h1,
+body.dark h2,
+body.dark h3,
+body.dark strong,
+body.dark .logo {
+  color: var(--text-h);
+}
+
+body.dark input:not([type='checkbox']):not([type='radio']):not([type='range']),
+body.dark textarea,
+body.dark select {
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  border-color: var(--border);
+  caret-color: var(--text-primary);
+  -webkit-text-fill-color: var(--text-primary);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder {
+  color: var(--input-placeholder);
+  opacity: 1;
+  -webkit-text-fill-color: var(--input-placeholder);
+}
+
+body.dark .post-composer textarea,
+body.dark .twitter-search-box input,
+body.dark .chat-input-box input,
+body.dark .chat-textarea {
+  background: transparent;
+}
+
+body.dark .post-card,
+body.dark .post-composer,
+body.dark .side-card,
+body.dark .feed-recommendations,
+body.dark .feed-recommendation-card,
+body.dark .twitter-search-box,
+body.dark .twitter-search-dropdown,
+body.dark .post-details-header,
+body.dark .friend-card,
+body.dark .notification-card,
+body.dark .photo-card,
+body.dark .photo-modal,
+body.dark .profile-edit-modal,
+body.dark .logout-popup,
+body.dark .delete-chat-popup,
+body.dark .delete-post-popup,
+body.dark .forward-popup,
+body.dark .forward-user,
+body.dark .likes-popup,
+body.dark .auth-card,
+body.dark .language-switcher button,
+body.dark .chat-sidebar > .create-group-panel,
+body.dark .chat-sidebar,
+body.dark .chat-header,
+body.dark .chat-input-row,
+body.dark .chat-input-zone,
+body.dark .chat-input-box,
+body.dark .chat-attach-menu,
+body.dark .chat-emoji-picker,
+body.dark .compact-emoji-picker,
+body.dark .compact-gif-picker,
+body.dark .giphy-attribution,
+body.dark .gif-search-panel,
+body.dark .message-popup,
+body.dark .call-popup,
+body.dark .create-group-panel,
+body.dark .group-info-panel,
+body.dark .contact-actions-menu,
+body.dark .contact-tabs {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+body.dark .post-card:hover,
+body.dark .twitter-search-user:hover,
+body.dark .forward-user:hover,
+body.dark .notification-card:hover,
+body.dark .left-sidebar .sidebar-link:hover,
+body.dark .post-details .back-btn:hover {
+  background: var(--surface-hover);
+}
+
+body.dark .chat-item:hover {
+  background: var(--surface-hover);
+}
+
+body.dark .left-sidebar .sidebar-link,
+body.dark .feed-tabs button.active,
+body.dark .user-button,
+body.dark .back-btn,
+body.dark .photo-card-description,
+body.dark .photo-count-btn,
+body.dark .notification-content p,
+body.dark .profile-details,
+body.dark .post-actions button {
+  color: var(--text-primary);
+}
+
+body.dark .message-row.theirs .message-bubble,
+body.dark .message-row.theirs .call-event-bubble {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+body.dark .call-event-bubble,
+body.dark .chat-file-preview span,
+body.dark .chat-attach-menu button,
+body.dark .call-btn {
+  color: var(--text-primary);
+}
+
+body.dark .call-btn {
+  background: var(--surface-hover);
+}
+
+body.dark .feed-tabs {
+  background: rgba(18, 22, 29, 0.9);
+  border-color: var(--border);
+}
+
+body.dark .feed-tabs button {
+  color: var(--text-muted);
+}
+
+body.dark .feed-tabs button:hover {
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--text-primary);
+}
+
+body.dark .left-sidebar .sidebar-link.active,
+body.dark .chat-item.active {
+  background: var(--surface-selected);
+}
+
+body.dark .composer-actions,
+body.dark .popular-post,
+body.dark .profile-main,
+body.dark .profile-tabs,
+body.dark .profile-section,
+body.dark .photo-modal-user,
+body.dark .photo-description,
+body.dark .post-details-actions {
+  border-color: var(--border);
+}
+
+body.dark .secondary-btn,
+body.dark .follow-btn.following,
+body.dark .post-actions button,
+body.dark .notification-remove,
+body.dark .chat-back-sidebar-btn {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+body.dark .secondary-btn:hover,
+body.dark .follow-btn.following:hover,
+body.dark .post-actions button:hover {
+  background: var(--surface-selected);
+}
+
+body.dark .notification-card.unread {
+  background: #14243a;
+  border-color: #27557e;
+}
+
+body.dark .auth-layout,
+body.dark .auth-page {
+  background: var(--page-bg);
+}
+
+body.dark .auth-title,
+body.dark .auth-legal-consent,
+body.dark .auth-switch-text,
+body.dark .remember-me {
+  color: var(--text-primary);
+}
+
+body.dark .profile-avatar {
+  border-color: var(--surface-raised);
+}
+
+body.dark .feed-recommendations-arrow {
+  background: rgba(32, 38, 48, 0.94);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+body.dark .feed-mutual-avatars img,
+body.dark .feed-mutual-avatar-placeholder {
+  border-color: var(--surface-raised);
+}
+
+body.dark .username,
+body.dark .likes-count,
+body.dark .chat-preview,
+body.dark .notification-time,
+body.dark .photo-comments-count,
+body.dark .empty-text,
+body.dark .empty-photos,
+body.dark .search-empty,
+body.dark .twitter-search-user p {
+  color: var(--text-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    background: #0b0e13;
+  }
+}
