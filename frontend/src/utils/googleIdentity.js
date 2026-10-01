@@ -36,6 +36,7 @@ export function renderGoogleButton(google, node, clientId, language, callback) {
   }
   node.replaceChildren();
   google.renderButton(node, { type: 'standard', theme: 'outline', size: 'large',
-    text: 'continue_with', locale: language, width: Math.min(node.clientWidth || 280, 400) });
+    shape: 'pill', text: 'continue_with', logo_alignment: 'left', locale: language,
+    width: Math.min(node.clientWidth || 280, 400) });
   return () => { if (activeCallback === callback) activeCallback = undefined; node.replaceChildren(); };
 }

@@ -1,7 +1,18 @@
 /* AUTH LOGIN / REGISTER */
 
 .google-auth { margin-bottom: 20px; }
-.google-auth-button { display: flex; justify-content: center; min-height: 44px; }
+.google-auth-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.google-auth-button > div,
+.google-auth-button iframe {
+  border-radius: 999px !important;
+}
 .google-auth fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .google-auth label:not(.auth-legal-consent) { display: block; margin: 12px 0; }
 .google-auth label > input:not([type="checkbox"]) {
