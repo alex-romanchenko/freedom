@@ -478,6 +478,10 @@ async function setMessageReaction({ messageId, userId, reaction }) {
 }
 
 async function getUserConversations(userId) {
+  // "Saved Messages" is a system conversation and must be available for
+  // every account, including accounts created before the feature existed.
+  await findOrCreateConversation(userId, userId);
+
   const result = await pool.query(`
     SELECT *
     FROM (
