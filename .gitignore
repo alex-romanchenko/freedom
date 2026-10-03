@@ -2,8 +2,15 @@
 node_modules/
 backend/node_modules/
 frontend/node_modules/
-mobile_app/
 backend/firebase-service-account.json
+
+# mobile signing credentials and Apple private keys
+mobile_app/android/key.properties
+mobile_app/android/app/*.jks
+mobile_app/android/app/*.keystore
+mobile_app/ios/**/*.p8
+mobile_app/ios/**/*.p12
+mobile_app/ios/**/*.mobileprovision
 # env
 .env
 backend/.env

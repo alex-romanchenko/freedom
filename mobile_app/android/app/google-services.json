@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "524821995522",
+    "project_id": "freedom-501fd",
+    "storage_bucket": "freedom-501fd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:524821995522:android:870841baeb1fb1dc1c071b",
+        "android_client_info": {
+          "package_name": "com.viktorromanchenko.freedom.mobile_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_F1XzySj9h6AiBJrDVN8CNjzXLZtFCaw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:524821995522:android:533657e59994b1de1c071b",
+        "android_client_info": {
+          "package_name": "org.myfreedomchat.freedom"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_F1XzySj9h6AiBJrDVN8CNjzXLZtFCaw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
