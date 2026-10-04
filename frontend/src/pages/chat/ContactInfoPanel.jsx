@@ -28,7 +28,7 @@ const copy = {
   en: { saved: 'Saved Messages', chat: 'Chat', enable: 'Enable', disable: 'Disable', audio: 'Call', video: 'Video', media: 'Media', files: 'Files', music: 'Music', voice: 'Voice', empty: 'There are no such files in this chat yet', remove: 'Remove contact', block: 'Block', report: 'Report', online: 'Online', last: 'Last seen' },
 };
 
-function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStartCall, onOpenUser }) {
+function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStartCall, onOpenUser, onDeleteConversation }) {
   const [tab, setTab] = useState('media');
   const [attachments, setAttachments] = useState([]);
   const [muted, setMuted] = useState(false);
@@ -112,17 +112,18 @@ function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStar
   return <aside className="contact-info-panel">
     <div className="contact-info-topbar">
       <button onClick={() => onClose(false)}><IoClose /></button>
-      {!isSaved && <div className="contact-menu-wrap" ref={menuRef}>
+      {<div className="contact-menu-wrap" ref={menuRef}>
         <button aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}><IoEllipsisVertical /></button>
         {menuOpen && <div className="contact-actions-menu">
-          <button onClick={() => {
+          {!isSaved && <><button onClick={() => {
             setMenuOpen(false);
             onClose(false);
             onOpenUser(conversation.username);
           }}><IoPersonOutline />{profileLabel}</button>
           <button onClick={() => action('remove')}><IoPersonRemoveOutline />{labels.remove}</button>
           <button onClick={() => action('block')}><IoBanOutline />{labels.block}</button>
-          <button onClick={() => action('report')}><IoFlagOutline />{labels.report}</button>
+          <button onClick={() => action('report')}><IoFlagOutline />{labels.report}</button></>}
+          <button onClick={() => { setMenuOpen(false); onDeleteConversation(); }}><IoClose />{language === 'uk' ? 'Видалити діалог' : language === 'ru' ? 'Удалить диалог' : 'Delete conversation'}</button>
         </div>}
       </div>}
     </div>

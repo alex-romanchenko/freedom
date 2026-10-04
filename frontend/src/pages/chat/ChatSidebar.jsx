@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import api from '../../api/api';
+import ChatMediaPreview from './ChatMediaPreview';
 import CreateGroupPanel from './CreateGroupPanel';
 import NewMessagePanel from './NewMessagePanel';
 import { getFileUrl } from '../../api/fileUrl';
 import { createConversationApi } from '../../api/messagesApi';
 import { getIdentityColors } from '../../utils/identityColors';
+import { getReplyMessagePreview } from '../../utils/replyMessage';
 import { t } from '../../utils/i18n';
-import { IoArrowBack, IoArrowRedoOutline, IoBookmarkOutline, IoCallOutline, IoChatbubbleEllipses, IoVideocamOutline } from 'react-icons/io5';
+import { IoArrowBack, IoArrowRedoOutline, IoBookmarkOutline, IoCallOutline, IoChatbubbleEllipses, IoVideocamOutline, IoMusicalNotesOutline, IoMicOutline, IoDocumentOutline } from 'react-icons/io5';
 
 function parseCallEvent(text = '') {
   if (!text.startsWith('CALL_EVENT|')) return null;
@@ -118,15 +121,40 @@ function ChatSidebar({
   setTypingUserId,
   setMessageMenu,
   loadMessages,
-  setDeleteDialogId,
   onBack,
   setShowGroupInfo,
   setGroupInfo,
   language,
   refreshConversations,
+  onSearchResult,
 }) {
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [showNewMessage, setShowNewMessage] = useState(false);
+  const [query, setQuery] = useState('');
+  const queryRef = useRef(query);
+  queryRef.current = query;
+  const [results, setResults] = useState([]);
+  const [searchState, setSearchState] = useState('');
+  const [searchOffset, setSearchOffset] = useState(0);
+  const [hasMoreSearch, setHasMoreSearch] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setResults([]);
+    setSearchOffset(0);
+    setHasMoreSearch(false);
+    if (!query.trim()) { setSearchState(''); return; }
+    setSearchState('loading');
+    const timer = setTimeout(() => {
+      api.get('/messages/search', { params: { q: query.trim(), limit: 20, offset: 0 } }).then(({ data }) => {
+        if (!active) return;
+        setResults(data);
+        setSearchOffset(data.length);
+        setHasMoreSearch(data.length === 20);
+        setSearchState('');
+      }).catch(() => active && setSearchState('error'));
+    }, 320);
+    return () => { active = false; clearTimeout(timer); };
+  }, [query]);
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
 
   const handleGroupCreated = async () => {
@@ -241,11 +269,34 @@ function ChatSidebar({
           </div>
         </div>
 
-        {conversations.length === 0 && (
+        <input className="chat-list-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('search', language)} />
+        {query.trim() && <div className="chat-search-results">
+          {searchState === 'loading' && <p>{t('loading', language)}</p>}
+          {searchState === 'error' && <p>{language === 'uk' ? 'Не вдалося виконати пошук' : 'Search failed'}</p>}
+          {!searchState && results.length === 0 && <p>{language === 'uk' ? 'Нічого не знайдено' : 'No results'}</p>}
+          {results.map((result) => <button key={result.messageId} className="chat-search-result" onClick={() => onSearchResult(result)}>
+            <strong>{result.displayName || result.senderName}</strong>
+            <span>{getReplyMessagePreview(result.text) || result.fileName || 'Media'}</span>
+            <small>{new Date(result.createdAt).toLocaleString()}</small>
+          </button>)}
+          {hasMoreSearch && <button disabled={searchState === 'more'} onClick={async () => {
+            const currentQuery = query;
+            setSearchState('more');
+            try {
+              const { data } = await api.get('/messages/search', { params: { q: currentQuery.trim(), limit: 20, offset: searchOffset } });
+              if (queryRef.current !== currentQuery) return;
+              setResults((previous) => [...previous, ...data]);
+              setSearchOffset((previous) => previous + data.length);
+              setHasMoreSearch(data.length === 20);
+              setSearchState('');
+            } catch { if (queryRef.current === currentQuery) setSearchState('error'); }
+          }}>{language === 'uk' ? 'Показати ще' : 'Show more'}</button>}
+        </div>}
+        {!query.trim() && conversations.length === 0 && (
           <p className="username">No conversations yet</p>
         )}
 
-        {conversations.map((c) => {
+        {!query.trim() && conversations.map((c) => {
           const isSaved = c.type === 'saved' || c.is_saved === true;
           const displayName = isSaved
             ? t('saved_messages', language)
@@ -302,6 +353,8 @@ function ChatSidebar({
                 </div>
 
                 <span className="chat-badge-stack">
+                  {c.last_message_created_at && <small className="chat-last-time">{new Date(c.last_message_created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>}
+                  {String(c.last_message_sender_id) === String(currentUser.id) && <span className={`chat-last-status ${c.last_message_status === 'read' ? 'read' : ''}`}>{['read', 'delivered'].includes(c.last_message_status) ? '✓✓' : '✓'}</span>}
                   {Number(c.mention_unread_count) > 0 && (
                     <span className="mention-badge">@</span>
                   )}
@@ -311,6 +364,9 @@ function ChatSidebar({
                 </span>
               </div>
 
+              <div className="chat-preview-line"><ChatMediaPreview conversation={c} />
+              {c.last_message_audio && <IoMicOutline />}
+              {c.last_message_file && (c.last_message_file_mime?.startsWith('audio/') ? <IoMusicalNotesOutline /> : <IoDocumentOutline />)}
               {reactionText ? (
                 <div className="chat-preview reaction-preview">{reactionText}</div>
               ) : c.last_message_text && (() => {
@@ -334,21 +390,12 @@ function ChatSidebar({
                   );
                 }
 
-                return <div className="chat-preview">{c.last_message_text}</div>;
+                return <div className="chat-preview">{getReplyMessagePreview(c.last_message_text)}</div>;
               })()}
+              {!reactionText && !c.last_message_text && <div className="chat-preview">{c.last_message_file_name || (c.last_message_audio ? t('audio', language) : c.last_message_video ? t('video', language) : c.last_message_image ? (/\.gif(?:\?|$)/i.test(c.last_message_image) ? 'GIF' : t('photo', language)) : '')}</div>}
+              </div>
             </div>
 
-            {!c.is_group && !c.group_name && !c.group_id && c.type !== 'group' && (
-              <button
-                className="delete-dialog-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDeleteDialogId(c.id);
-                }}
-              >
-                ×
-              </button>
-            )}
             </div>
           );
         })}

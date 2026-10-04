@@ -95,6 +95,7 @@ useEffect(() => {
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const [replyReturnPosition, setReplyReturnPosition] = useState(null);
+  const [searchTarget, setSearchTarget] = useState(null);
   const shouldScrollToBottomRef = useRef(false);
   const unreadPositionPendingRef = useRef(false);
   const unreadPositionCancelledRef = useRef(false);
@@ -475,36 +476,11 @@ const handleGroupDeletedOrLeft = async () => {
     };
   };
 
-  const parseReplyMessage = (messageText) => {
-    if (!messageText?.startsWith('Reply to ')) {
-      return null;
-    }
-
-    const lines = messageText.split('\n');
-    const firstLine = lines[0];
-    const realText = lines.slice(1).join('\n');
-    const markerPattern = /\s+\[\[reply:(\d+):(\d+)\]\]$/;
-    const marker = firstLine.match(markerPattern);
-    const visibleFirstLine = firstLine.replace(markerPattern, '');
-
-    const withoutPrefix = visibleFirstLine.replace('Reply to ', '');
-    const colonIndex = withoutPrefix.indexOf(':');
-
-    if (colonIndex === -1) return null;
-
-    return {
-      name: withoutPrefix.slice(0, colonIndex),
-      preview: withoutPrefix.slice(colonIndex + 1).trim(),
-      text: realText,
-      messageId: marker?.[1] || null,
-      createdAtMs: marker?.[2] || null,
-    };
-  };
 
   const revealReplyTarget = async (reply, sourceMessage) => {
     const container = messagesContainerRef.current;
     const source = container?.querySelector(`[data-message-id="${sourceMessage?.id}"]`);
-    const origin = container ? {
+    const origin = container && sourceMessage ? {
       messageId: sourceMessage?.id,
       scrollTop: container.scrollTop,
       offset: source ? source.getBoundingClientRect().top - container.getBoundingClientRect().top : 0,
@@ -606,6 +582,26 @@ const handleGroupDeletedOrLeft = async () => {
     } catch (error) {
       console.error('Cannot reveal reply target:', error);
     }
+  };
+
+  useEffect(() => {
+    if (!searchTarget || String(selectedConv?.id) !== String(searchTarget.conversationId)) return;
+    setSearchTarget(null);
+    revealReplyTarget({ messageId: searchTarget.messageId, createdAtMs: new Date(searchTarget.createdAt).getTime() }, null);
+  }, [searchTarget, selectedConv?.id]);
+
+  const openSearchResult = async (result) => {
+    const conversation = conversations.find((item) => String(item.id) === String(result.conversationId));
+    if (!conversation) return;
+    setSelectedConv(conversation);
+    setSelectedUserId(null);
+    setTypingUserId(null);
+    setMessageMenu(null);
+    setShowGroupInfo(false);
+    setShowContactInfo(false);
+    await loadMessages(conversation.id, conversation);
+    shouldScrollToBottomRef.current = false;
+    setSearchTarget(result);
   };
 
   const sendMessage = async () => {
@@ -1539,6 +1535,7 @@ useEffect(() => {
           setGroupInfo={setGroupInfo}
           language={language}
           refreshConversations={refreshConversations}
+          onSearchResult={openSearchResult}
         />
       <div className="chat-window">
         {selectedConv ? (
@@ -1767,6 +1764,7 @@ useEffect(() => {
         <ContactInfoPanel
           conversation={selectedConv}
           onOpenUser={onOpenUser}
+          onDeleteConversation={() => setDeleteDialogId(selectedConv.id)}
           onlineUsers={onlineUsers}
           language={language}
           onClose={(closeChat) => {
@@ -1784,3 +1782,4 @@ useEffect(() => {
 
 export default Chat;
 import { getIdentityAvatarStyle } from '../utils/identityColors';
+import { parseReplyMessage } from '../utils/replyMessage';
