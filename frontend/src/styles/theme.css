@@ -34,6 +34,19 @@ body.dark {
   color: var(--text-primary);
 }
 
+body.dark .create-group-open-btn {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+body.dark .create-group-open-btn:hover {
+  background: var(--surface-selected);
+}
+
+body.dark .chat-header-name {
+  color: var(--text-primary);
+}
+
 body.dark #root,
 body.dark .desktop-layout,
 body.dark .feed-page,
