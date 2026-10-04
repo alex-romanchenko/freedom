@@ -14,6 +14,7 @@ import { getFileUrl } from '../api/fileUrl';
 import { getStoredLanguage, t } from '../utils/i18n';
 import { compressImageFile } from '../utils/mediaCompression';
 import { getIdentityColors } from '../utils/identityColors';
+import ProfileFriendsPreview from '../components/ProfileFriendsPreview';
 
 function Profile({ onOpenFriends, onOpenUser, onOpenPhotos, onPostClick }) {
   const currentUser = JSON.parse(localStorage.getItem('user'));
@@ -85,7 +86,7 @@ function Profile({ onOpenFriends, onOpenUser, onOpenPhotos, onPostClick }) {
 
   const loadFriends = async () => {
     const data = await getFriendsApi();
-    setFriends(data.slice(0, 4));
+    setFriends(data);
   };
 
   useEffect(() => {
@@ -266,32 +267,7 @@ function Profile({ onOpenFriends, onOpenUser, onOpenPhotos, onPostClick }) {
           </button>
         </div>
 
-        <div className="profile-friends-preview">
-          {friends.length === 0 && (
-            <p className="username">{t('no_friends', language)}</p>
-          )}
-
-          {friends.map((friend) => (
-            <div
-              key={friend.id}
-              className="profile-friend"
-              onClick={() => onOpenUser(friend.username)}
-            >
-              {friend.avatar ? (
-                <img
-                  src={getFileUrl(friend.avatar)}
-                  alt=""
-                />
-              ) : (
-                <div className="profile-friend-placeholder">
-                  {friend.display_name?.[0] || '?'}
-                </div>
-              )}
-
-              <span>{friend.display_name}</span>
-            </div>
-          ))}
-        </div>
+        <ProfileFriendsPreview friends={friends} onOpenUser={onOpenUser} language={language} />
       </section>
 
       <section className="profile-section">

@@ -126,6 +126,7 @@
 
 .profile-friend {
   width: 72px;
+  flex: 0 0 72px;
   text-align: center;
   cursor: pointer;
 }

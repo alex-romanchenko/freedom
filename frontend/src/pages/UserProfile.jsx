@@ -9,6 +9,7 @@ import PhotoModal from '../components/PhotoModal';
 import { getFileUrl } from '../api/fileUrl';
 import { t } from '../utils/i18n';
 import { getIdentityColors } from '../utils/identityColors';
+import ProfileFriendsPreview from '../components/ProfileFriendsPreview';
 
 function UserProfile({
   username,
@@ -35,7 +36,7 @@ function UserProfile({
     setProfile(data);
 
     const friendsData = await getUserFriendsApi(username);
-    setFriends(friendsData.slice(0, 4));
+    setFriends(friendsData);
 
     await loadPhotos(data.user.id);
   };
@@ -148,32 +149,7 @@ function UserProfile({
           </button>
         </div>
 
-        <div className="profile-friends-preview">
-          {friends.length === 0 && (
-            <p className="username">{t('no_friends', language)}</p>
-          )}
-
-          {friends.map((friend) => (
-            <div
-              key={friend.id}
-              className="profile-friend"
-              onClick={() => onOpenUser(friend.username)}
-            >
-              {friend.avatar ? (
-                <img
-                  src={getFileUrl(friend.avatar)}
-                  alt=""
-                />
-              ) : (
-                <div className="profile-friend-placeholder">
-                  {friend.display_name?.[0] || '?'}
-                </div>
-              )}
-
-              <span>{friend.display_name}</span>
-            </div>
-          ))}
-        </div>
+        <ProfileFriendsPreview friends={friends} onOpenUser={onOpenUser} language={language} />
       </section>
 
       <section className="profile-section">
