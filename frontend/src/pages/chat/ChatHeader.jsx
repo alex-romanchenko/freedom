@@ -10,9 +10,11 @@ import {
 import { getFileUrl } from '../../api/fileUrl';
 import { getIdentityColors } from '../../utils/identityColors';
 import { t } from '../../utils/i18n';
+import ConversationSearch from './ConversationSearch';
 
 function ChatHeader({
   selectedConv,
+  onSearchResult,
   onOpenUser,
   onOpenGroupInfo,
   onOpenContactInfo,
@@ -104,6 +106,8 @@ function ChatHeader({
         </span>
       </div>
 
+      <div className="chat-header-actions">
+        <ConversationSearch conversation={selectedConv} language={language} onResult={onSearchResult} />
         {!isGroup && !isSaved && (
   <>
     {isInCall || isCalling ? (
@@ -133,6 +137,7 @@ function ChatHeader({
   </>
 )}
 
+      </div>
       {!isGroup && !isSaved && callStatus && (
         <div className="call-status">
           <span>{callStatus}</span>

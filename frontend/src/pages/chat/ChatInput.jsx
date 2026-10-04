@@ -23,6 +23,7 @@ function ChatInput({
   text,
   chatFile,
   setChatFile,
+  onSelectPhotos,
   chatImageInputRef,
   textareaRef,
   handleTextChange,
@@ -338,6 +339,7 @@ const handleSendAudio = async () => {
               ref={chatImageInputRef}
               type="file"
               accept="image/*,video/*"
+              multiple
               style={{ display: 'none' }}
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -357,7 +359,8 @@ const handleSendAudio = async () => {
                 const file = e.target.files?.[0];
                 if (!file) return;
 
-                setChatFile(file);
+                const photos = Array.from(e.target.files).filter((item) => item.type.startsWith('image/'));
+                if (photos.length) onSelectPhotos(photos); else setChatFile(file);
                 e.target.value = '';
               }}
             />

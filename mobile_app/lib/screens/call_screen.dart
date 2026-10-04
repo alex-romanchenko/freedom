@@ -853,8 +853,7 @@ class _CallScreenState extends State<CallScreen> {
     );
   }
 
-  Widget videoCallBody() {
-    final size = MediaQuery.of(context).size;
+  Widget videoCallBody(Size size) {
     debugPrint('CALL SCREEN SIZE: ${size.width} x ${size.height}');
     final isPipLike = PipService.isInPip;
     if (isPipLike) {
@@ -916,7 +915,7 @@ class _CallScreenState extends State<CallScreen> {
                       primaryRenderer,
                       mirror: primaryIsLocal,
                       objectFit:
-                          RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                          RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
                     ),
             ),
           ),
@@ -1158,7 +1157,13 @@ class _CallScreenState extends State<CallScreen> {
             ? Colors.black
             : const Color(0xff07172f),
         body: widget.isVideo
-            ? SafeArea(child: videoCallBody())
+            ? SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => videoCallBody(
+                    Size(constraints.maxWidth, constraints.maxHeight),
+                  ),
+                ),
+              )
             : audioCallBody(),
       ),
     );

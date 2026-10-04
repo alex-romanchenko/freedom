@@ -894,7 +894,7 @@ async function getMessagesByConversation(
   return attachReactionsToMessages(result.rows, currentUserId);
 }
 
-async function searchMessages(userId, query, limit = 20, offset = 0) {
+async function searchMessages(userId, query, limit = 20, offset = 0, conversationId = null) {
   const normalizedQuery = `%${query}%`;
 
   const result = await pool.query(`
@@ -934,6 +934,7 @@ async function searchMessages(userId, query, limit = 20, offset = 0) {
       AND conversation_members.user_id = $1
     WHERE messages.is_deleted = false
       AND messages.text ILIKE $2
+      AND ($5::integer IS NULL OR messages.conversation_id = $5)
       AND (
         (
           conversations.is_group = false
@@ -949,7 +950,7 @@ async function searchMessages(userId, query, limit = 20, offset = 0) {
       )
     ORDER BY messages.created_at DESC, messages.id DESC
     LIMIT $3 OFFSET $4
-  `, [userId, normalizedQuery, limit, offset]);
+  `, [userId, normalizedQuery, limit, offset, conversationId]);
 
   return result.rows.map((row) => ({
     messageId: row.message_id,

@@ -86,6 +86,13 @@ useEffect(() => {
   const [lastSeenMap, setLastSeenMap] = useState({});
 
   const [chatFile, setChatFile] = useState(null);
+  const [pendingPhotos, setPendingPhotos] = useState([]);
+  useEffect(() => {
+    if (chatFile?.type?.startsWith('image/')) {
+      setPendingPhotos([chatFile]);
+      setChatFile(null);
+    }
+  }, [chatFile]);
   const [isDraggingImage, setIsDraggingImage] = useState(false);
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState(null);
@@ -604,7 +611,11 @@ const handleGroupDeletedOrLeft = async () => {
     setSearchTarget(result);
   };
 
-  const sendMessage = async () => {
+  const selectedUploadFile = chatFile;
+  const composerText = text;
+  const sendMessage = async (options = {}) => {
+    const chatFile = options.file || selectedUploadFile;
+    const text = options.caption ?? composerText;
     if ((!text.trim() && !chatFile) || !selectedConv) return;
 
     let finalText = text;
@@ -621,6 +632,7 @@ const handleGroupDeletedOrLeft = async () => {
 
     const formData = new FormData();
     formData.append('text', finalText);
+    if (options.batchId) formData.append('mediaBatchId', options.batchId);
 
     const isMediaFile =
       chatFile?.type?.startsWith('image/') ||
@@ -1538,10 +1550,19 @@ useEffect(() => {
           onSearchResult={openSearchResult}
         />
       <div className="chat-window">
+        {pendingPhotos.length > 0 && <PhotoSendModal files={pendingPhotos} caption={text} onCaption={setText} onFiles={setPendingPhotos} language={language}
+          onClose={() => setPendingPhotos([])} onSend={async () => {
+            const batchId = crypto.randomUUID();
+            for (let index = 0; index < pendingPhotos.length; index += 1) {
+              await sendMessage({ file: pendingPhotos[index], caption: index === pendingPhotos.length - 1 ? text : '', batchId });
+              setPendingPhotos((remaining) => remaining.slice(1));
+            }
+          }} />}
         {selectedConv ? (
           <>
             <ChatHeader
               selectedConv={selectedConv}
+              onSearchResult={openSearchResult}
               onOpenUser={onOpenUser}
               onOpenGroupInfo={openGroupInfo}
               onOpenContactInfo={() => setShowContactInfo(true)}
@@ -1684,6 +1705,7 @@ useEffect(() => {
                 text={text}
                 chatFile={chatFile}
                 setChatFile={setChatFile}
+                onSelectPhotos={setPendingPhotos}
                 chatImageInputRef={chatImageInputRef}
                 textareaRef={textareaRef}
                 handleTextChange={handleTextChange}
@@ -1783,3 +1805,4 @@ useEffect(() => {
 export default Chat;
 import { getIdentityAvatarStyle } from '../utils/identityColors';
 import { parseReplyMessage } from '../utils/replyMessage';
+import PhotoSendModal from './chat/PhotoSendModal';

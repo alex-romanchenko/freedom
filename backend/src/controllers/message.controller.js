@@ -916,7 +916,9 @@ async function searchUserMessages(req, res) {
       return res.json([]);
     }
 
-    const results = await searchMessages(userId, query, limit, offset);
+    const conversationId = req.query.conversationId ? Number(req.query.conversationId) : null;
+    if (conversationId !== null && (!Number.isSafeInteger(conversationId) || conversationId <= 0)) return res.status(400).json({ message: 'Invalid conversation' });
+    const results = await searchMessages(userId, query, limit, offset, conversationId);
     res.json(results);
   } catch (error) {
     res.status(500).json({
