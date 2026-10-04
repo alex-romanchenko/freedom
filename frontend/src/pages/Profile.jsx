@@ -15,6 +15,7 @@ import { getStoredLanguage, t } from '../utils/i18n';
 import { compressImageFile } from '../utils/mediaCompression';
 import { getIdentityColors } from '../utils/identityColors';
 import ProfileFriendsPreview from '../components/ProfileFriendsPreview';
+import ProfilePhotosPreview from '../components/ProfilePhotosPreview';
 
 function Profile({ onOpenFriends, onOpenUser, onOpenPhotos, onPostClick }) {
   const currentUser = JSON.parse(localStorage.getItem('user'));
@@ -262,7 +263,7 @@ function Profile({ onOpenFriends, onOpenUser, onOpenPhotos, onPostClick }) {
         <div className="profile-section-header">
           <h3>{t('friends', language)}</h3>
 
-          <button className="link-btn" onClick={onOpenFriends}>
+          <button className="secondary-btn profile-show-all-btn" onClick={onOpenFriends}>
             {t('show_all_friends', language)}
           </button>
         </div>
@@ -275,27 +276,14 @@ function Profile({ onOpenFriends, onOpenUser, onOpenPhotos, onPostClick }) {
           <h3>{t('photos', language)}</h3>
 
           <button
-            className="link-btn"
+            className="secondary-btn profile-show-all-btn"
             onClick={() => onOpenPhotos(user.id)}
           >
             {t('show_all_photos', language)}
           </button>
         </div>
 
-        <div className="profile-photos-preview">
-          {photos.length === 0 && (
-            <p className="username">{t('no_photos', language)}</p>
-          )}
-
-          {photos.map((photo) => (
-            <img
-              key={photo.id}
-              src={getFileUrl(photo.image)}
-              alt=""
-              onClick={() => setSelectedPhoto(photo)}
-            />
-          ))}
-        </div>
+        <ProfilePhotosPreview photos={photos} onSelectPhoto={setSelectedPhoto} language={language} />
       </section>
 
       <div className="profile-tabs">

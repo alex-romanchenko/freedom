@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FiSearch, FiX } from 'react-icons/fi';
 import { searchUsersApi } from '../api/usersApi';
 import { getFileUrl } from '../api/fileUrl';
+import { getIdentityAvatarStyle } from '../utils/identityColors';
 import { t } from '../utils/i18n';
 
 function UserSearch({ onOpenUser, language }) {
@@ -102,7 +103,7 @@ function UserSearch({ onOpenUser, language }) {
                   alt=""
                 />
               ) : (
-                <div className="twitter-search-avatar">
+              <div className="twitter-search-avatar" style={getIdentityAvatarStyle(user.username || user.id)}>
                   {user.display_name?.[0] || '?'}
                 </div>
               )}

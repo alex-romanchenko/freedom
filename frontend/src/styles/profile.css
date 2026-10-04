@@ -113,6 +113,20 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 14px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.profile-show-all-btn {
+  padding: 8px 14px;
+  font-size: 13px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+
+.profile-show-all-btn:focus-visible,
+.profile-photo-preview:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 3px;
 }
 
 .profile-section-header h3 {
@@ -160,11 +174,19 @@
 
 .profile-photos-preview {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
 
+.profile-photo-preview {
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  min-width: 0;
+}
+
 .profile-photos-preview img {
+  display: block;
   width: 100%;
   height: 95px;
   object-fit: cover;

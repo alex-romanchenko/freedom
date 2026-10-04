@@ -8,6 +8,7 @@ import {
   deletePostApi,
 } from '../api/postsApi';
 import { getFileUrl } from '../api/fileUrl';
+import { getIdentityAvatarStyle } from '../utils/identityColors';
 import {
   IoHeartOutline,
   IoHeart,
@@ -236,7 +237,7 @@ export default function PostDetails({
                 alt=""
               />
             ) : (
-              <div className="photo-comment-avatar">
+              <div className="photo-comment-avatar" style={getIdentityAvatarStyle(comment.username || comment.user_id)}>
                 {comment.display_name?.[0] || '?'}
               </div>
             )}
@@ -361,7 +362,7 @@ export default function PostDetails({
                     alt=""
                   />
                 ) : (
-                  <div className="likes-avatar">
+              <div className="likes-avatar" style={getIdentityAvatarStyle(user.username || user.id)}>
                     {user.display_name?.[0] || '?'}
                   </div>
                 )}

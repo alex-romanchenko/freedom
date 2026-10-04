@@ -28,3 +28,8 @@ export function getIdentityColors(value) {
 export function getIdentityNameColor(value) {
   return IDENTITY_COLORS[stableHash(value) % IDENTITY_COLORS.length];
 }
+
+export function getIdentityAvatarStyle(value) {
+  const colors = getIdentityColors(value);
+  return { backgroundColor: colors.background, color: colors.foreground };
+}

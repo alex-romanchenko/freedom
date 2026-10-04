@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getPopularPostsApi } from '../api/postsApi';
 import { getFileUrl } from '../api/fileUrl';
+import { getIdentityAvatarStyle } from '../utils/identityColors';
 import { t } from '../utils/i18n';
 
 function PopularPosts({ onOpenUser, language }) {
@@ -32,7 +33,7 @@ function PopularPosts({ onOpenUser, language }) {
             {post.avatar ? (
               <img src={getFileUrl(post.avatar)} alt="" />
             ) : (
-              <div className="popular-post-avatar">
+              <div className="popular-post-avatar" style={getIdentityAvatarStyle(post.username || post.user_id)}>
                 {post.display_name?.[0] || '?'}
               </div>
             )}

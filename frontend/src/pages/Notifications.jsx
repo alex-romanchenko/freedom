@@ -7,6 +7,7 @@ import {
 } from '../api/notificationsApi';
 import { getFileUrl } from '../api/fileUrl';
 import { t } from '../utils/i18n';
+import { getIdentityAvatarStyle } from '../utils/identityColors';
 
 const LIMIT = 20;
 
@@ -206,6 +207,7 @@ function Notifications({ onOpenUser, onOpenPost, onOpenPhoto, onOpenGroupChat, l
                 ) : (
                   <div
                     className="notification-placeholder"
+                    style={getIdentityAvatarStyle(isGroup ? item.entity_id : item.username || item.sender_id)}
                     onClick={(e) => handleAvatarClick(e, item)}
                   >
                     {placeholder}

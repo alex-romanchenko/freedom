@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IoCallOutline,
   IoChatbubbleOutline,
@@ -11,6 +11,7 @@ import {
   IoNotificationsOffOutline,
   IoNotificationsOutline,
   IoPersonRemoveOutline,
+  IoPersonOutline,
   IoVideocamOutline,
   IoBanOutline,
   IoBookmarkOutline,
@@ -27,15 +28,37 @@ const copy = {
   en: { saved: 'Saved Messages', chat: 'Chat', enable: 'Enable', disable: 'Disable', audio: 'Call', video: 'Video', media: 'Media', files: 'Files', music: 'Music', voice: 'Voice', empty: 'There are no such files in this chat yet', remove: 'Remove contact', block: 'Block', report: 'Report', online: 'Online', last: 'Last seen' },
 };
 
-function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStartCall }) {
+function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStartCall, onOpenUser }) {
   const [tab, setTab] = useState('media');
   const [attachments, setAttachments] = useState([]);
   const [muted, setMuted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
   const [galleryIndex, setGalleryIndex] = useState(null);
   const labels = copy[language] || copy.en;
+  const profileLabel = { uk: 'Перейти на профіль', ru: 'Перейти в профиль', en: 'View profile' }[language] || 'View profile';
   const isSaved = conversation.type === 'saved' || conversation.is_saved === true;
   const online = !isSaved && onlineUsers.includes(String(conversation.user_id));
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const dismissOutside = (event) => {
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    const dismissOnEscape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', dismissOutside, true);
+    document.addEventListener('keydown', dismissOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside, true);
+      document.removeEventListener('keydown', dismissOnEscape);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [conversation.id]);
 
   useEffect(() => {
     let active = true;
@@ -89,9 +112,14 @@ function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStar
   return <aside className="contact-info-panel">
     <div className="contact-info-topbar">
       <button onClick={() => onClose(false)}><IoClose /></button>
-      {!isSaved && <div className="contact-menu-wrap">
-        <button onClick={() => setMenuOpen((value) => !value)}><IoEllipsisVertical /></button>
+      {!isSaved && <div className="contact-menu-wrap" ref={menuRef}>
+        <button aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}><IoEllipsisVertical /></button>
         {menuOpen && <div className="contact-actions-menu">
+          <button onClick={() => {
+            setMenuOpen(false);
+            onClose(false);
+            onOpenUser(conversation.username);
+          }}><IoPersonOutline />{profileLabel}</button>
           <button onClick={() => action('remove')}><IoPersonRemoveOutline />{labels.remove}</button>
           <button onClick={() => action('block')}><IoBanOutline />{labels.block}</button>
           <button onClick={() => action('report')}><IoFlagOutline />{labels.report}</button>

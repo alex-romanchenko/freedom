@@ -493,7 +493,7 @@ function MessageBubble({
             onClick={() => onReplyTargetClick?.(replyMessage, message)}
           >
             <strong>
-              {t('replying_to', language).replace('{name}', replyMessage.name)}
+              {replyMessage.name}
             </strong>
             <span>{replyMessage.preview}</span>
           </button>

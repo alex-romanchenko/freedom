@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../api/api';
 import EmojiPicker from 'emoji-picker-react';
 import { getFileUrl } from '../api/fileUrl';
+import { getIdentityAvatarStyle } from '../utils/identityColors';
 import {
   IoHeartOutline,
   IoHeart,
@@ -202,7 +203,7 @@ useEffect(() => {
                 alt=""
               />
             ) : (
-              <div className="photo-modal-avatar">
+              <div className="photo-modal-avatar" style={getIdentityAvatarStyle(modalPhoto.username || modalPhoto.user_id)}>
                 {modalPhoto.display_name?.[0] || modalPhoto.displayName?.[0] || '?'}
               </div>
             )}
@@ -274,7 +275,7 @@ useEffect(() => {
                     alt=""
                   />
                 ) : (
-                  <div className="photo-comment-avatar">
+              <div className="photo-comment-avatar" style={getIdentityAvatarStyle(comment.username || comment.user_id)}>
                     {comment.display_name?.[0] || '?'}
                   </div>
                 )}
@@ -404,7 +405,7 @@ useEffect(() => {
                     alt=""
                   />
                 ) : (
-                  <div className="likes-avatar">
+              <div className="likes-avatar" style={getIdentityAvatarStyle(user.username || user.id)}>
                     {user.display_name?.[0] || '?'}
                   </div>
                 )}

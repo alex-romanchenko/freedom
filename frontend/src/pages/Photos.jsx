@@ -173,7 +173,7 @@ export default function Photos({ userId }) {
                 {user.avatar ? (
                   <img src={getFileUrl(user.avatar)} alt="" />
                 ) : (
-                  <div className="likes-avatar">
+<div className="likes-avatar" style={getIdentityAvatarStyle(user.username || user.id)}>
                     {user.display_name?.[0] || '?'}
                   </div>
                 )}
@@ -200,3 +200,4 @@ export default function Photos({ userId }) {
     </div>
   );
 }
+import { getIdentityAvatarStyle } from '../utils/identityColors';

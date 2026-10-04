@@ -94,6 +94,7 @@ useEffect(() => {
 
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
+  const [replyReturnPosition, setReplyReturnPosition] = useState(null);
   const shouldScrollToBottomRef = useRef(false);
   const unreadPositionPendingRef = useRef(false);
   const unreadPositionCancelledRef = useRef(false);
@@ -107,6 +108,10 @@ useEffect(() => {
   const videoCallBoxRef = useRef(null);
 
   const currentUser = JSON.parse(localStorage.getItem('user'));
+
+  useEffect(() => {
+    setReplyReturnPosition(null);
+  }, [selectedConv?.id]);
 
 const {
   isCalling,
@@ -147,6 +152,18 @@ useEffect(() => {
 }, [selectedConv]);
 
 const scrollToBottom = () => {
+  if (replyReturnPosition) {
+    const container = messagesContainerRef.current;
+    const source = container?.querySelector(`[data-message-id="${replyReturnPosition.messageId}"]`);
+    if (container) {
+      const top = source
+        ? container.scrollTop + source.getBoundingClientRect().top - container.getBoundingClientRect().top - replyReturnPosition.offset
+        : replyReturnPosition.scrollTop;
+      container.scrollTo({ top, behavior: 'smooth' });
+    }
+    setReplyReturnPosition(null);
+    return;
+  }
   messagesEndRef.current?.scrollIntoView({
     behavior: 'smooth',
   });
@@ -485,6 +502,13 @@ const handleGroupDeletedOrLeft = async () => {
   };
 
   const revealReplyTarget = async (reply, sourceMessage) => {
+    const container = messagesContainerRef.current;
+    const source = container?.querySelector(`[data-message-id="${sourceMessage?.id}"]`);
+    const origin = container ? {
+      messageId: sourceMessage?.id,
+      scrollTop: container.scrollTop,
+      offset: source ? source.getBoundingClientRect().top - container.getBoundingClientRect().top : 0,
+    } : null;
     let messageId = Number(reply?.messageId);
     let createdAtMs = Number(reply?.createdAtMs);
 
@@ -563,6 +587,8 @@ const handleGroupDeletedOrLeft = async () => {
         setHasMoreMessages(olderResponse.data.length === 30);
       }
 
+      setReplyReturnPosition(origin);
+      shouldScrollToBottomRef.current = false;
       setHighlightedMessageId(messageId);
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
@@ -958,7 +984,7 @@ const renderCallAvatar = (className) => {
   }
 
   return (
-    <div className={`${className} mobile-call-avatar-placeholder`}>
+<div className={`${className} mobile-call-avatar-placeholder`} style={getIdentityAvatarStyle(selectedConv?.username || selectedConv?.user_id || selectedConv?.id)}>
       {selectedConv?.display_name?.[0] || '?'}
     </div>
   );
@@ -1639,7 +1665,7 @@ useEffect(() => {
               <div ref={messagesEndRef} />
             </div>
 
-            {(showScrollButton || unreadRemaining > 0) && (
+            {(showScrollButton || unreadRemaining > 0 || replyReturnPosition) && (
               <button
                 className="scroll-to-bottom-btn"
                 onClick={scrollToBottom}
@@ -1740,6 +1766,7 @@ useEffect(() => {
         selectedConv.type !== 'group' && (
         <ContactInfoPanel
           conversation={selectedConv}
+          onOpenUser={onOpenUser}
           onlineUsers={onlineUsers}
           language={language}
           onClose={(closeChat) => {
@@ -1756,3 +1783,4 @@ useEffect(() => {
 }
 
 export default Chat;
+import { getIdentityAvatarStyle } from '../utils/identityColors';

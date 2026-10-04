@@ -920,7 +920,7 @@ if (isVerifyEmailPage) {
       className="call-popup-avatar"
     />
   ) : (
-    <div className="call-popup-avatar-placeholder">
+<div className="call-popup-avatar-placeholder" style={getIdentityAvatarStyle(incomingCall.caller?.username || incomingCall.from)}>
       {(incomingCall.caller?.username || '?')
         .charAt(0)
         .toUpperCase()}
@@ -963,3 +963,4 @@ if (isVerifyEmailPage) {
 }
 
 export default App;
+import { getIdentityAvatarStyle } from './utils/identityColors';

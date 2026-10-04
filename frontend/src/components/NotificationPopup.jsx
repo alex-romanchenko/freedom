@@ -26,7 +26,7 @@ function NotificationPopup({ target, text, onClick, onClose }) {
         {avatar ? (
           <img src={getFileUrl(avatar)} alt="" />
         ) : (
-          <div className="popup-avatar">
+<div className="popup-avatar" style={getIdentityAvatarStyle(target.username || target.user_id || target.id)}>
             {title?.[0] || '?'}
           </div>
         )}
@@ -43,3 +43,4 @@ function NotificationPopup({ target, text, onClick, onClose }) {
 }
 
 export default NotificationPopup;
+import { getIdentityAvatarStyle } from '../utils/identityColors';
