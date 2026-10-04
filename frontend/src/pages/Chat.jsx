@@ -578,7 +578,7 @@ const handleGroupDeletedOrLeft = async () => {
         setHighlightedMessageId((current) =>
           Number(current) === messageId ? null : current
         );
-      }, 900);
+      }, 3000);
     } catch (error) {
       console.error('Cannot reveal reply target:', error);
     }

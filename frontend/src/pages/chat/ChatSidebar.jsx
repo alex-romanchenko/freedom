@@ -271,7 +271,10 @@ function ChatSidebar({
           </div>
         </div>
 
-        <input className="chat-list-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('search', language)} />
+        <div className="chat-list-search-wrap">
+          <input className="chat-list-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('search', language)} />
+          {query && <button type="button" className="chat-search-clear" aria-label={language === 'uk' ? 'Скасувати пошук' : 'Clear search'} onClick={() => setQuery('')}>×</button>}
+        </div>
         {query.trim() && <div className="chat-search-results">
           {searchState === 'loading' && <p>{t('loading', language)}</p>}
           {searchState === 'error' && <p>{language === 'uk' ? 'Не вдалося виконати пошук' : 'Search failed'}</p>}
