@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { getFileUrl } from '../../api/fileUrl';
 import AudioMessagePlayer from './AudioMessagePlayer';
 import MessageStatus from './MessageStatus';
+import MessageVideo from './MessageVideo';
 import { t } from '../../utils/i18n';
 import { getIdentityColors, getIdentityNameColor } from '../../utils/identityColors';
 import {
@@ -370,10 +371,7 @@ function MessageBubble({
         />
       )}
       {message.video && (
-        <div className="message-video-wrap" onClick={() => setOpenedVideo(getFileUrl(message.video))}>
-          <video className="message-video" src={getFileUrl(message.video)} autoPlay muted loop playsInline />
-          <div className="message-video-play">▶</div>
-        </div>
+        <MessageVideo src={message.video} onOpen={() => setOpenedVideo(getFileUrl(message.video))} />
       )}
       {message.audio && (
         <AudioMessagePlayer src={message.audio} duration={message.audio_duration} isMine={isMine} />
@@ -429,7 +427,7 @@ function MessageBubble({
       className={`message-bubble ${message.image && /\.gif(?:\?|$)/i.test(message.image) ? 'has-gif' : ''} ${message.image || message.video ? 'has-media' : ''} ${
         replyMessage ? 'has-reply' : ''
       } ${
-        message.image || message.video ? (message.text?.trim() ? 'has-media-caption' : 'has-media-only') : ''
+        message.image || message.video ? (visibleText?.trim() || replyMessage || forwardedMessage || (isGroup && !isMine) ? 'has-media-caption' : 'has-media-only') : ''
       }`}
       onContextMenu={(e) => openMessageMenu(e, message, isMine)}
       onDoubleClick={() => setMessageReaction?.(message, '❤️')}
@@ -479,21 +477,7 @@ function MessageBubble({
           )}
 
           {message.video && (
-            <div
-              className="message-video-wrap"
-              onClick={() => setOpenedVideo(getFileUrl(message.video))}
-            >
-              <video
-                className="message-video"
-                src={getFileUrl(message.video)}
-                autoPlay
-                muted
-                loop
-                playsInline
-              />
-
-              <div className="message-video-play">в–·</div>
-            </div>
+            <MessageVideo src={message.video} onOpen={() => setOpenedVideo(getFileUrl(message.video))} />
           )}
 
           {replyMessage.text && <LinkifiedText text={replyMessage.text} className={emojiClass} onMentionClick={onOpenMention} />}
@@ -510,21 +494,7 @@ function MessageBubble({
           )}
 
           {message.video && (
-          <div
-            className="message-video-wrap"
-            onClick={() => setOpenedVideo(getFileUrl(message.video))}
-          >
-            <video
-              className="message-video"
-              src={getFileUrl(message.video)}
-              autoPlay
-              muted
-              loop
-              playsInline
-            />
-
-            <div className="message-video-play">▷</div>
-          </div>
+          <MessageVideo src={message.video} onOpen={() => setOpenedVideo(getFileUrl(message.video))} />
         )}
 
         {message.audio && (
