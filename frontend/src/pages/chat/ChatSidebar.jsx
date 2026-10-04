@@ -244,7 +244,7 @@ function ChatSidebar({
 
   return (
     <div className="chat-sidebar">
-      <div className="chat-sidebar-content custom-scroll">
+      <div className="chat-sidebar-content">
         <div className="chat-sidebar-header">
           <button className="mobile-chat-list-back-btn" onClick={onBack}>
             <IoArrowBack />
@@ -275,6 +275,7 @@ function ChatSidebar({
           <input className="chat-list-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('search', language)} />
           {query && <button type="button" className="chat-search-clear" aria-label={language === 'uk' ? 'Скасувати пошук' : 'Clear search'} onClick={() => setQuery('')}>×</button>}
         </div>
+        <div className="chat-sidebar-list custom-scroll">
         {query.trim() && <div className="chat-search-results">
           {searchState === 'loading' && <p>{t('loading', language)}</p>}
           {searchState === 'error' && <p>{language === 'uk' ? 'Не вдалося виконати пошук' : 'Search failed'}</p>}
@@ -401,6 +402,7 @@ function ChatSidebar({
             </div>
           );
         })}
+        </div>
       </div>
 
       <button

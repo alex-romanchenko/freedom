@@ -199,12 +199,12 @@
     padding: 16px 12px 0;
     border-right: none;
 
-    overflow-y: auto;
+    overflow: hidden;
     -webkit-overflow-scrolling: touch;
   }
 
   .chat-sidebar-content {
-    min-height: 100%;
+    min-height: 0;
     padding-bottom: 110px;
   }
 

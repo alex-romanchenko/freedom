@@ -119,7 +119,7 @@
   padding: 16px 10px 0;
   border-right: none;
 
-  overflow-y: auto;
+  overflow: hidden;
   -webkit-overflow-scrolling: touch;
 }
 

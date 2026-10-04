@@ -59,6 +59,7 @@
 
 .nav-badge {
   margin-left: 8px;
+  flex-shrink: 0;
 }
 
 /* CHAT MODE SIDEBAR */
@@ -86,6 +87,15 @@
 
 /* Animate desktop labels without removing them from the layout immediately. */
 @media (min-width: 1025px) {
+  .desktop-layout:not(.chat-mode) .left-sidebar {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .desktop-layout:not(.chat-mode) .sidebar-link span:not(.nav-badge) {
+    flex-shrink: 0;
+  }
+
   .desktop-layout {
     transition: grid-template-columns 320ms ease;
   }

@@ -36,9 +36,25 @@
 }
 
 .chat-sidebar-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   height: 100%;
   padding: 32px 4px 32px 0;
+  overflow: hidden;
+}
+
+.chat-sidebar-header,
+.chat-list-search-wrap {
+  flex-shrink: 0;
+}
+
+.chat-sidebar-list {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .chat-sidebar > .create-group-panel {
