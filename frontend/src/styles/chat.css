@@ -2086,7 +2086,7 @@ body.dark .gif-search-input input,
   background: #111827;
   border-radius: 18px;
   overflow: hidden;
-  margin-bottom: 12px;
+  margin: 0 auto 12px;
   
 }
 
@@ -2096,6 +2096,7 @@ body.dark .gif-search-input input,
   object-fit: contain;
   background: black;
   transform: none;
+  transform: scaleX(-1);
 }
 
 .local-video {
@@ -2422,3 +2423,17 @@ body.dark .chat-search-result-preview mark { background: #244e70; color: #e0f2fe
 .conversation-calendar { display: grid; gap: 12px; }
 .conversation-calendar input { padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1; }
 @media (prefers-reduced-motion: reduce) { .conversation-search-expand { transition: none; } }
+.chat-header:has(.conversation-search.open) .chat-header-info { display: none; }
+.chat-header:has(.conversation-search.open) .chat-header-actions { flex: 1; }
+.conversation-search.open { flex: 1; }
+.conversation-search.open .conversation-search-expand { width: auto; flex: 1; }
+.search-calendar-grid header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.search-calendar-grid > div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.search-calendar-grid button { border: 0; border-radius: 50%; background: transparent; color: inherit; padding: 10px; font: inherit; cursor: pointer; }
+.search-calendar-grid button:hover { background: #3b82f6; color: white; }
+.floating-video-call { position: fixed; z-index: 1500; width: min(320px, 90vw); height: 250px; overflow: hidden; border-radius: 16px; background: #111827; color: white; box-shadow: 0 12px 40px #0006; }
+.floating-video-call header { position: absolute; inset: 0 0 auto; z-index: 2; background: #0008; padding: 10px; cursor: grab; touch-action: none; }
+.floating-remote { width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+.floating-local { position: absolute; right: 8px; top: 45px; width: 80px; height: 70px; border-radius: 8px; object-fit: cover; transform: scaleX(-1); }
+.floating-video-call footer { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; }
+.floating-video-call footer button { background: #0009; color: white; border: 0; border-radius: 999px; padding: 8px 12px; }

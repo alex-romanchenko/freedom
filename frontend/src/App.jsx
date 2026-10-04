@@ -23,6 +23,7 @@ import { getPostByIdApi } from './api/postsApi';
 import { getPhotoByIdApi } from './api/photosApi';
 import VerifyEmail from "./pages/VerifyEmail";
 import { useAudioCall } from './hooks/useAudioCall';
+import FloatingVideoCall from './components/FloatingVideoCall';
 import { getFileUrl } from './api/fileUrl';
 import { getStoredLanguage, t } from './utils/i18n';
 
@@ -906,6 +907,7 @@ if (isVerifyEmailPage) {
         />
       )}
 
+      {page !== 'chat' && audioCall.isVideoCall && (audioCall.isInCall || audioCall.isCalling) && <FloatingVideoCall call={audioCall} onOpen={() => setPage('chat')} />}
       {incomingCall && (
   <div className="call-popup">
     <h3>
