@@ -2307,9 +2307,15 @@ body.dark .scroll-unread-count,
 .chat-static-gif img { display: none; }
 .chat-media-thumbnail small { position: absolute; bottom: 0; right: 0; background: #0009; color: white; font-size: 8px; }
 .chat-last-time { color: var(--text-muted, #64748b); font-size: 10px; white-space: nowrap; }
-.chat-last-status { color: #94a3b8; font-size: 11px; }
-.chat-last-status.read { color: #0ea5e9; }
-.chat-search-result { width: 100%; padding: 12px; border: 0; border-radius: 12px; background: var(--surface-raised, white); color: var(--text-primary, #111827); text-align: left; margin-bottom: 6px; }
-.chat-search-result span, .chat-search-result small { display: block; overflow: hidden; text-overflow: ellipsis; }
-.chat-search-result small { color: var(--text-muted, #64748b); margin-top: 4px; }
+.chat-search-results-heading { padding: 8px 10px; color: var(--text-muted, #64748b); font-size: 12px; font-weight: 600; }
+.chat-search-result { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: 12px; background: transparent; color: var(--text-primary, #111827); text-align: left; font: inherit; margin-bottom: 2px; }
+.chat-search-avatar { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 44px; object-fit: cover; border-radius: 50%; font-size: 19px; font-weight: 700; }
+.chat-search-result-content { display: block; flex: 1; min-width: 0; }
+.chat-search-result-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.chat-search-result-top strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.chat-search-result-top time { flex-shrink: 0; color: var(--text-muted, #64748b); font-size: 11px; }
+.chat-search-result-preview { display: block; color: var(--text-muted, #64748b); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-search-result-preview mark { background: #cce8ff; color: #123653; border-radius: 3px; }
+body.dark .chat-search-result-preview mark { background: #244e70; color: #e0f2fe; }
+.chat-search-result:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
 .chat-search-result:hover { background: var(--surface-hover, #f3f4f6); }

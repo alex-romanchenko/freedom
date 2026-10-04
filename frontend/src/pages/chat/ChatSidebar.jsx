@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../../api/api';
 import ChatMediaPreview from './ChatMediaPreview';
+import MessageStatus from './MessageStatus';
+import ChatSearchResult from './ChatSearchResult';
 import CreateGroupPanel from './CreateGroupPanel';
 import NewMessagePanel from './NewMessagePanel';
 import { getFileUrl } from '../../api/fileUrl';
@@ -274,11 +276,8 @@ function ChatSidebar({
           {searchState === 'loading' && <p>{t('loading', language)}</p>}
           {searchState === 'error' && <p>{language === 'uk' ? 'Не вдалося виконати пошук' : 'Search failed'}</p>}
           {!searchState && results.length === 0 && <p>{language === 'uk' ? 'Нічого не знайдено' : 'No results'}</p>}
-          {results.map((result) => <button key={result.messageId} className="chat-search-result" onClick={() => onSearchResult(result)}>
-            <strong>{result.displayName || result.senderName}</strong>
-            <span>{getReplyMessagePreview(result.text) || result.fileName || 'Media'}</span>
-            <small>{new Date(result.createdAt).toLocaleString()}</small>
-          </button>)}
+          <div className="chat-search-results-heading">{language === 'uk' ? 'Повідомлення' : language === 'ru' ? 'Сообщения' : 'Messages'}</div>
+          {results.map((result) => <ChatSearchResult key={result.messageId} result={result} query={query} language={language} onClick={() => onSearchResult(result)} />)}
           {hasMoreSearch && <button disabled={searchState === 'more'} onClick={async () => {
             const currentQuery = query;
             setSearchState('more');
@@ -354,7 +353,7 @@ function ChatSidebar({
 
                 <span className="chat-badge-stack">
                   {c.last_message_created_at && <small className="chat-last-time">{new Date(c.last_message_created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>}
-                  {String(c.last_message_sender_id) === String(currentUser.id) && <span className={`chat-last-status ${c.last_message_status === 'read' ? 'read' : ''}`}>{['read', 'delivered'].includes(c.last_message_status) ? '✓✓' : '✓'}</span>}
+                  {String(c.last_message_sender_id) === String(currentUser.id) && <MessageStatus status={c.last_message_status} />}
                   {Number(c.mention_unread_count) > 0 && (
                     <span className="mention-badge">@</span>
                   )}

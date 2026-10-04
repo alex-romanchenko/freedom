@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { getFileUrl } from '../../api/fileUrl';
 import AudioMessagePlayer from './AudioMessagePlayer';
+import MessageStatus from './MessageStatus';
 import { t } from '../../utils/i18n';
 import { getIdentityColors, getIdentityNameColor } from '../../utils/identityColors';
 import {
@@ -69,36 +70,6 @@ function SwipeReplyBubble({ children, enabled, onReply }) {
         <IoArrowUndo />
       </span>
     </div>
-  );
-}
-
-function MessageStatus({ status }) {
-  if (status === 'read') {
-    return (
-      <img
-        src="/icons/readed-msg.svg"
-        className="message-status-icon"
-        alt=""
-      />
-    );
-  }
-
-  if (status === 'delivered') {
-    return (
-      <img
-        src="/icons/delivered.svg"
-        className="message-status-icon"
-        alt=""
-      />
-    );
-  }
-
-  return (
-    <img
-      src="/icons/sent.svg"
-      className="message-status-icon"
-      alt=""
-    />
   );
 }
 
