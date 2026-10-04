@@ -2443,6 +2443,9 @@ body.dark .chat-search-result-preview mark { background: #244e70; color: #e0f2fe
 .chat-header:has(.conversation-search.open) .chat-header-actions { flex: 1; }
 .conversation-search.open { flex: 1; }
 .conversation-search.open .conversation-search-expand { width: auto; flex: 1; }
+.conversation-search.open .conversation-search-expand { overflow: visible; }
+.conversation-search-field { position: relative; flex: 1; min-width: 0; }
+.conversation-search-field .conversation-search-results { left: 0; right: 0; width: 100%; }
 .search-calendar-grid header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .search-calendar-grid > div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .search-calendar-grid button { border: 0; border-radius: 50%; background: transparent; color: inherit; padding: 10px; font: inherit; cursor: pointer; }

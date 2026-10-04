@@ -33,11 +33,13 @@ export default function ConversationSearch({ conversation, language, onResult })
   return <div ref={rootRef} className={`conversation-search ${open ? 'open' : ''}`}>
     <button className="call-btn" aria-label="Search messages" onClick={() => setOpen(!open)}><IoSearchOutline /></button>
     <div className="conversation-search-expand">
+      <div className="conversation-search-field">
       <input placeholder={language === 'uk' ? 'Пошук у чаті' : 'Search messages'} value={query} onFocus={() => setShowResults(true)} onChange={(event) => { setQuery(event.target.value); setShowResults(true); setCalendar(false); }} />
+      {open && showResults && !calendar && query.trim() && <div className="conversation-search-results">{state && <p>{state}</p>}{results.map((result) => <ChatSearchResult key={result.messageId} result={result} query={query} language={language} onClick={() => { setShowResults(false); onResult(result); }} />)}</div>}
+      </div>
       <button onClick={() => { setQuery(''); setOpen(false); setCalendar(false); }} aria-label="Close search"><IoClose /></button>
       <button onClick={() => setCalendar(!calendar)} aria-label="Jump to date"><IoCalendarOutline /></button>
     </div>
-    {open && showResults && !calendar && query.trim() && <div className="conversation-search-results">{state && <p>{state}</p>}{results.map((result) => <ChatSearchResult key={result.messageId} result={result} query={query} language={language} onClick={() => { setShowResults(false); onResult(result); }} />)}</div>}
     {open && calendar && <div className="conversation-calendar"><SearchCalendar language={language} onSelect={async (date) => {
       try {
         const { data } = await api.get(`/messages/${conversation.id}`, { params: { after: date.toISOString(), limit: 1 } });

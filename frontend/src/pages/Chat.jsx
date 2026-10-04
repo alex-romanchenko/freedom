@@ -485,6 +485,9 @@ const handleGroupDeletedOrLeft = async () => {
 
 
   const revealReplyTarget = async (reply, sourceMessage) => {
+    shouldScrollToBottomRef.current = false;
+    unreadPositionCancelledRef.current = true;
+    unreadPositionPendingRef.current = false;
     const container = messagesContainerRef.current;
     const source = container?.querySelector(`[data-message-id="${sourceMessage?.id}"]`);
     const origin = container && sourceMessage ? {
@@ -575,7 +578,7 @@ const handleGroupDeletedOrLeft = async () => {
       setHighlightedMessageId(messageId);
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
-          document
+          messagesContainerRef.current
             .querySelector(`[data-message-id="${messageId}"]`)
             ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
@@ -598,6 +601,13 @@ const handleGroupDeletedOrLeft = async () => {
   }, [searchTarget, selectedConv?.id]);
 
   const openSearchResult = async (result) => {
+    if (String(selectedConv?.id) === String(result.conversationId)) {
+      await revealReplyTarget({
+        messageId: result.messageId,
+        createdAtMs: new Date(result.createdAt).getTime(),
+      }, null);
+      return;
+    }
     const conversation = conversations.find((item) => String(item.id) === String(result.conversationId));
     if (!conversation) return;
     setSelectedConv(conversation);
