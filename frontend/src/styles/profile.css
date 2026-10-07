@@ -177,6 +177,10 @@
   gap: 10px;
 }
 
+.profile-photos-preview > .username {
+  grid-column: 1 / -1;
+}
+
 .profile-photo-preview {
   padding: 0;
   border: 0;

@@ -101,9 +101,12 @@ class CachedAppImage extends StatelessWidget {
         final decodeWidth =
             memCacheWidth ??
             _automaticDecodeDimension(logicalWidth, pixelRatio);
-        final decodeHeight =
-            memCacheHeight ??
-            _automaticDecodeDimension(logicalHeight, pixelRatio);
+        // Decode using one dimension so non-square sources keep their aspect
+        // ratio. BoxFit then crops the original proportions to the preview.
+        final decodeHeight = decodeWidth == null
+            ? memCacheHeight ??
+                _automaticDecodeDimension(logicalHeight, pixelRatio)
+            : null;
 
         final image = CachedNetworkImage(
           imageUrl: imageUrl,

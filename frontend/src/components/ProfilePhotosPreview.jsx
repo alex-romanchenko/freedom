@@ -21,7 +21,7 @@ export default function ProfilePhotosPreview({ photos, onSelectPhoto, language }
   const visiblePhotos = photos.slice(0, visibleCount);
   return (
     <div className="profile-photos-preview" ref={containerRef}
-      style={{ gridTemplateColumns: `repeat(${Math.max(1, visiblePhotos.length)}, minmax(0, 1fr))` }}>
+      style={{ gridTemplateColumns: `repeat(${visibleCount}, minmax(0, 1fr))` }}>
       {photos.length === 0 && <p className="username">{t('no_photos', language)}</p>}
       {visiblePhotos.map((photo) => (
         <button key={photo.id} type="button" className="profile-photo-preview" onClick={() => onSelectPhoto(photo)}>
