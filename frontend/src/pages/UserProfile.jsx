@@ -55,6 +55,7 @@ function UserProfile({
     onMessage(profile.user.id);
   };
 
+  if (!username) return <p className="page">{language === 'uk' ? 'Користувача не вибрано. Відкрийте профіль через пошук або список користувачів.' : 'No user selected. Open a profile from search or the user list.'}</p>;
   if (!profile) return <p className="page">{t('loading', language)}</p>;
 
   const user = profile.user;

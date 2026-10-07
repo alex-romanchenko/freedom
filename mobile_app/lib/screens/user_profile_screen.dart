@@ -716,13 +716,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                               onPressed: openChat,
                                               style: ElevatedButton.styleFrom(
                                                 backgroundColor:
-                                                    profileActionBackground(
-                                                      context,
-                                                    ),
+                                                    const Color(0xFF2563EB),
                                                 foregroundColor:
-                                                    profileActionForeground(
-                                                      context,
-                                                    ),
+                                                    Colors.white,
                                                 elevation: 0,
                                                 shadowColor: Colors.transparent,
                                               ),

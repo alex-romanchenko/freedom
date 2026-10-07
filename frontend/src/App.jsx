@@ -88,9 +88,11 @@ const setPage = (nextPage) => {
 
   setPageState(nextPage);
 
-  const nextPath = paths[nextPage] || '/';
+  const nextPath = nextPage === 'userProfile' && viewUsernameRef.current
+    ? `/user?username=${encodeURIComponent(viewUsernameRef.current)}`
+    : paths[nextPage] || '/';
 
-  if (location.pathname !== nextPath) {
+  if (`${location.pathname}${location.search}` !== nextPath) {
     navigate(nextPath);
   }
 };
@@ -107,7 +109,14 @@ const setPage = (nextPage) => {
   const [notificationsCount, setNotificationsCount] = useState(0);
   const [popupMessage, setPopupMessage] = useState(null);
   const [popupPhoto, setPopupPhoto] = useState(null);
-  const [viewUsername, setViewUsername] = useState(null);
+  const [viewUsername, setViewUsernameState] = useState(() =>
+    new URLSearchParams(window.location.search).get('username')
+  );
+  const viewUsernameRef = useRef(viewUsername);
+  const setViewUsername = (username) => {
+    viewUsernameRef.current = username;
+    setViewUsernameState(username);
+  };
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [activePost, setActivePost] = useState(null);
   const [photosUserId, setPhotosUserId] = useState(null);
@@ -233,7 +242,10 @@ useEffect(() => {
   if (location.pathname === '/verify-email') return;
 
   setPageState(getPageFromPath(location.pathname));
-}, [location.pathname]);
+  if (location.pathname === '/user') {
+    setViewUsername(new URLSearchParams(location.search).get('username'));
+  }
+}, [location.pathname, location.search]);
 
 useEffect(() => {
   if (!isAuth) return;
