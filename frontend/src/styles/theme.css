@@ -294,9 +294,9 @@ body.dark .twitter-search-user p {
 body.dark .message-context-menu,
 body.dark .message-reaction-picker,
 body.dark .reaction-details-sheet {
-  background: #212121;
+  background: var(--surface-raised);
   color: #f4f4f5;
-  border-color: #383838;
+  border-color: var(--border);
 }
 body.dark .message-context-menu { box-shadow: 0 12px 32px #0006; }
 body.dark .message-context-menu button,
@@ -309,14 +309,14 @@ body.dark .message-context-menu button:hover svg { color: #c4b5fd; }
 body.dark .message-context-menu .danger,
 body.dark .message-context-menu .danger svg { color: #ff7070; }
 body.dark .message-context-menu .danger:hover { background: #ff707018; }
-body.dark .message-reaction-row { border-color: #383838; }
+body.dark .message-reaction-row { border-color: var(--border); }
 body.dark .message-reaction-picker .EmojiPickerReact {
-  --epr-bg-color: #212121;
-  --epr-category-label-bg-color: #212121;
+  --epr-bg-color: var(--surface-raised);
+  --epr-category-label-bg-color: var(--surface-raised);
   --epr-text-color: #dddddf;
-  --epr-hover-bg-color: #35303f;
+  --epr-hover-bg-color: var(--surface-hover);
   --epr-highlight-color: #8774e1;
-  --epr-picker-border-color: #383838;
+  --epr-picker-border-color: var(--border);
 }
 
 body:not(.dark) .chat-layout .chat-item.active,
@@ -349,7 +349,7 @@ body .chat-layout .message-row.mine .audio-message.with-message-meta { backgroun
 body:not(.dark) .chat-layout .message-row.theirs .audio-message.with-message-meta {
   border: 1px solid #e5e7eb;
 }
-body.dark .chat-layout .message-row.theirs .audio-message.with-message-meta { background: #212121; }
+body.dark .chat-layout .message-row.theirs .audio-message.with-message-meta { background: var(--surface-raised); }
 body.dark .chat-layout .message-row.mine .audio-message.with-message-meta { background: #766ac8; }
 body .chat-layout .audio-message.with-message-meta > .message-meta {
   position: absolute;
@@ -406,9 +406,9 @@ body .chat-layout .recording-preview > button {
   color: #ffffff;
 }
 body.dark .chat-layout .voice-preview {
-  background: #212121;
+  background: var(--surface-raised);
   color: #f4f4f5;
-  border-color: #383838;
+  border-color: var(--border);
   box-shadow: 0 8px 20px #0003;
 }
 body.dark .chat-layout .recording-preview {
@@ -422,7 +422,7 @@ body.dark .chat-layout .voice-delete-btn {
 body.dark .chat-layout .voice-delete-btn:hover { background: #65343e; }
 body.dark .chat-layout .voice-preview-audio { color-scheme: dark; }
 body.dark .chat-layout .voice-preview audio::-webkit-media-controls-panel {
-  background: #292929;
+  background: var(--input-bg);
 }
 body.dark .chat-layout .chat-send-btn.recording,
 body.dark .chat-layout .chat-send-btn.recording:hover {
@@ -455,8 +455,8 @@ body .chat-layout .chat-composer-overlay .chat-input-row > .chat-send-btn {
 }
 
 body.dark .chat-layout .chat-composer-overlay .chat-input-row {
-  background: #212121;
-  border-color: #212121;
+  background: var(--surface-raised);
+  border-color: var(--border);
 }
 
 body.dark .chat-layout .chat-composer-overlay .chat-input-box,
@@ -473,7 +473,7 @@ body .chat-layout .scroll-to-bottom-btn:hover {
   color: #129bff;
 }
 body.dark .chat-layout .scroll-to-bottom-btn {
-  background: #212121;
+  background: var(--surface-raised);
   color: #f4f4f5;
 }
 body.dark .chat-layout .scroll-to-bottom-btn:hover {
@@ -482,21 +482,21 @@ body.dark .chat-layout .scroll-to-bottom-btn:hover {
 }
 
 body.dark .chat-emoji-picker .EmojiPickerReact {
-  --epr-bg-color: #212121;
-  --epr-category-label-bg-color: #212121;
+  --epr-bg-color: var(--surface-raised);
+  --epr-category-label-bg-color: var(--surface-raised);
   --epr-text-color: #dddddf;
-  --epr-hover-bg-color: #35303f;
+  --epr-hover-bg-color: var(--surface-hover);
   --epr-highlight-color: #8774e1;
-  --epr-emoji-hover-color: #35303f;
-  --epr-picker-border-color: #303030;
+  --epr-emoji-hover-color: var(--surface-hover);
+  --epr-picker-border-color: var(--border);
   --epr-category-label-text-color: #aaaaaa;
-  background: #212121;
-  border-color: #303030;
+  background: var(--surface-raised);
+  border-color: var(--border);
 }
 
 body.dark .chat-layout .chat-picker-tabs {
-  background: #212121;
-  border-color: #303030;
+  background: var(--surface-raised);
+  border-color: var(--border);
 }
 
 body.dark .chat-layout .chat-picker-tabs button {
@@ -516,7 +516,7 @@ body.dark .chat-input-row {
 }
 
 body.dark .chat-layout .chat-input-box {
-  background: #212121;
+  background: var(--surface-raised);
   border-color: transparent;
 }
 
@@ -525,24 +525,24 @@ body.dark .chat-layout .chat-input-box:focus-within {
 }
 
 body.dark .chat-layout {
-  --surface-raised: #212121;
-  --surface-hover: #2c2c2c;
+  --surface-raised: #171c24;
+  --surface-hover: #202630;
   --surface-selected: #766ac8;
-  --input-bg: #2c2c2c;
+  --input-bg: #191e26;
   --text-primary: #f4f4f5;
   --text-muted: #aaaaaa;
-  --border: #303030;
+  --border: #303846;
   --chat-accent: #8774e1;
   --chat-outgoing: #766ac8;
 }
 
-body.dark .chat-layout .messages-list { background: #0f0f0f; }
+body.dark .chat-layout .messages-list { background: var(--page-bg); }
 
 body.dark .chat-layout .message-row.theirs .message-bubble,
 body.dark .chat-layout .message-row.theirs .call-event-bubble {
-  background: #212121;
+  background: var(--surface-raised);
   color: #f4f4f5;
-  border-color: #292929;
+  border-color: var(--border);
 }
 
 body.dark .chat-layout .message-row.mine .message-bubble,
@@ -565,7 +565,7 @@ body.dark .chat-layout .message-row.theirs .message-time { color: #a3a3a3; }
 
 body.dark .chat-layout .message-reply-box {
   --reply-night-accent: color-mix(in srgb, var(--reply-accent, #8774e1) 65%, white);
-  background: color-mix(in srgb, var(--reply-night-accent) 12%, #212121);
+  background: color-mix(in srgb, var(--reply-night-accent) 12%, var(--surface-raised));
   border-left-color: var(--reply-night-accent);
   color: #f4f4f5;
 }
