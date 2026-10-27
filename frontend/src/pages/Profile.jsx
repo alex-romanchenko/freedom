@@ -10,6 +10,7 @@ import {
 import { getFriendsApi } from '../api/followApi';
 import PostCard from '../components/PostCard';
 import PhotoModal from '../components/PhotoModal';
+import AvatarPhotoModal from '../components/AvatarPhotoModal';
 import { getFileUrl } from '../api/fileUrl';
 import { getStoredLanguage, t } from '../utils/i18n';
 import { compressImageFile } from '../utils/mediaCompression';
@@ -354,12 +355,12 @@ function Profile({ onOpenFriends, onOpenUser, onOpenPhotos, onPostClick }) {
       )}
 
       {avatarPreviewOpen && user.avatar && (
-        <div
-          className="avatar-preview-modal"
-          onClick={() => setAvatarPreviewOpen(false)}
-        >
-          <img src={getFileUrl(user.avatar)} alt="" />
-        </div>
+        <AvatarPhotoModal
+          userId={user.id}
+          language={language}
+          onClose={() => setAvatarPreviewOpen(false)}
+          onPhotoChanged={() => loadPhotos(user.id)}
+        />
       )}
     </div>
   );

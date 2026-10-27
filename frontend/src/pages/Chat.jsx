@@ -1,4 +1,6 @@
 import MessageBubble from './chat/MessageBubble';
+import FloatingChatDate from './chat/FloatingChatDate';
+import { formatChatDate, messageDayKey } from '../utils/chatDates';
 import { createPortal } from 'react-dom';
 import ChatHeader from './chat/ChatHeader';
 import MediaPreviewModal from './chat/MediaPreviewModal';
@@ -39,6 +41,7 @@ function Chat({
   onBackToHome,
 }) {
   const [conversations, setConversations] = useState([]);
+  const composerOverlayRef = useRef(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [unreadBoundaryId, setUnreadBoundaryId] = useState(null);
   const [unreadMessageIds, setUnreadMessageIds] = useState([]);
@@ -111,6 +114,19 @@ useEffect(() => {
   const unreadMarkerRef = useRef(null);
   const chatImageInputRef = useRef(null);
   const textareaRef = useRef(null);
+  useEffect(() => {
+    const composer = composerOverlayRef.current;
+    const container = messagesContainerRef.current;
+    if (!composer || !container) return;
+    const updateHeight = () => {
+      const height = `${Math.ceil(composer.getBoundingClientRect().height) + 24}px`;
+      container.parentElement.style.setProperty('--composer-height', height);
+    };
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(composer);
+    return () => observer.disconnect();
+  }, [selectedConv?.id]);
   const chatEmojiRef = useRef(null);
   const joinedConversationRef = useRef(null);
   const videoCallBoxRef = useRef(null);
@@ -1594,6 +1610,7 @@ useEffect(() => {
             {audioCallContent}
             {!isFakeFullscreen && videoCallContent}
             <div className="messages-shell">
+            <FloatingChatDate containerRef={messagesContainerRef} conversationId={selectedConv.id} language={language} />
             <div
               className="messages-list custom-scroll"
               ref={messagesContainerRef}
@@ -1622,15 +1639,19 @@ useEffect(() => {
                 }
               }}
             >
-              {messages.map((m) => {
+              {messages.map((m, index) => {
               const isMine = String(m.sender_id) === String(currentUser?.id);
+              const showDate = messageDayKey(m.created_at) && (index === 0 ||
+                messageDayKey(m.created_at) !== messageDayKey(messages[index - 1].created_at));
 
               return (
                 <div
                   key={m.id}
                   className="message-list-item"
                   data-message-id={m.id}
+                  data-message-date={m.created_at}
                 >
+                  {showDate && <div className="chat-day-separator"><span className="chat-date-badge">{formatChatDate(m.created_at, language)}</span></div>}
                   {String(m.id) === String(unreadBoundaryId) && (
                     <div ref={unreadMarkerRef} className="unread-messages-divider">
                       <span>
@@ -1706,6 +1727,7 @@ useEffect(() => {
             )}
             </div>
 
+           <div className="chat-composer-overlay" ref={composerOverlayRef}>
            <ChatInput
                 replyTo={replyTo}
                 setReplyTo={setReplyTo}
@@ -1734,6 +1756,7 @@ useEffect(() => {
                 groupMembers={groupInfo?.members || []}
               />
 
+           </div>
           <MediaPreviewModal
               openedImage={openedImage}
               setOpenedImage={setOpenedImage}

@@ -6,6 +6,7 @@ import FollowButton from '../components/FollowButton';
 import { createConversationApi } from '../api/messagesApi';
 import PostCard from '../components/PostCard';
 import PhotoModal from '../components/PhotoModal';
+import AvatarPhotoModal from '../components/AvatarPhotoModal';
 import { getFileUrl } from '../api/fileUrl';
 import { t } from '../utils/i18n';
 import { getIdentityColors } from '../utils/identityColors';
@@ -88,11 +89,7 @@ function UserProfile({
                 className="profile-avatar"
                 src={getFileUrl(user.avatar)}
                 alt=""
-                onClick={() =>
-                  setSelectedAvatar({
-                    image: user.avatar,
-                  })
-                }
+                onClick={() => setSelectedAvatar(true)}
               />
           ) : (
             <div
@@ -196,9 +193,11 @@ function UserProfile({
         />
       )}
       {selectedAvatar && (
-  <PhotoModal
-    photo={selectedAvatar}
+  <AvatarPhotoModal
+    userId={user.id}
+    language={language}
     onClose={() => setSelectedAvatar(null)}
+    onPhotoChanged={() => loadPhotos(user.id)}
   />
 )}
     </div>

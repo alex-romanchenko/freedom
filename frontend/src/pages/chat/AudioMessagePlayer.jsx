@@ -16,7 +16,7 @@ function formatTime(seconds = 0) {
   return `${minutes}:${String(secs).padStart(2, '0')}`;
 }
 
-function AudioMessagePlayer({ src, duration = 0, isMine, isMusic = false, title = '' }) {
+function AudioMessagePlayer({ src, duration = 0, isMine, isMusic = false, title = '', footer }) {
   const audioRef = useRef(null);
   const waveRef = useRef(null);
 
@@ -54,7 +54,7 @@ function AudioMessagePlayer({ src, duration = 0, isMine, isMusic = false, title 
   };
 
   return (
-    <div className={`audio-message ${isMine ? 'mine' : 'theirs'}`}>
+    <div className={`audio-message ${isMine ? 'mine' : 'theirs'} ${footer ? 'with-message-meta' : ''}`}>
       <button type="button" className="audio-play-btn" onClick={togglePlay}>
         {isPlaying ? <IoPause /> : <IoPlay />}
       </button>
@@ -90,6 +90,7 @@ function AudioMessagePlayer({ src, duration = 0, isMine, isMusic = false, title 
         </div>
       </div>
 
+      {footer}
       <audio
         ref={audioRef}
         src={getFileUrl(src)}

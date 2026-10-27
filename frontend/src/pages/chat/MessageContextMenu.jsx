@@ -73,6 +73,7 @@ function MessageContextMenu({
       {showAllReactions && (
         <div className="message-reaction-picker">
           <EmojiPicker
+            theme="auto"
             onEmojiClick={(emojiData) => {
               setMessageReaction(messageMenu.message, emojiData.emoji);
             }}

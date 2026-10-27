@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { searchUsersApi } from '../api/usersApi';
 import {
   followUserApi,
@@ -18,6 +18,8 @@ function Friends({ username, onOpenChat, onOpenUser, onRequestsSeen, requestSign
   const [query, setQuery] = useState('');
   const [friends, setFriends] = useState([]);
   const [searchResults, setSearchResults] = useState([]);
+  const [searchStatus, setSearchStatus] = useState('');
+  const searchRequestRef = useRef(0);
   const [incomingRequests, setIncomingRequests] = useState([]);
 
   const loadFriends = async () => {
@@ -73,9 +75,19 @@ useEffect(() => {
 
   const searchUsers = async () => {
     if (!query.trim()) return;
-
-    const data = await searchUsersApi(query);
-    setSearchResults(data);
+    const requestId = ++searchRequestRef.current;
+    setSearchResults([]);
+    setSearchStatus('loading');
+    try {
+      const data = await searchUsersApi(query.trim());
+      if (requestId !== searchRequestRef.current) return;
+      setSearchResults(data);
+      setSearchStatus('done');
+    } catch (error) {
+      if (requestId !== searchRequestRef.current) return;
+      console.error('User search failed:', error);
+      setSearchStatus('error');
+    }
   };
 
   const addFriend = async (user) => {
@@ -217,7 +229,12 @@ useEffect(() => {
           <div className="friends-search">
             <input
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                searchRequestRef.current += 1;
+                setSearchStatus('');
+                setSearchResults([]);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   searchUsers();
@@ -232,6 +249,11 @@ useEffect(() => {
           </div>
 
           <div className="friends-list">
+            <div role="status" aria-live="polite">
+              {searchStatus === 'loading' && <p className="username">{t('loading', language)}</p>}
+              {searchStatus === 'done' && searchResults.length === 0 && <p className="username">{t('no_users_found', language)}</p>}
+              {searchStatus === 'error' && <p className="username">{t('user_search_error', language)}</p>}
+            </div>
             {searchResults.map((user) => renderUserCard(user))}
           </div>
 

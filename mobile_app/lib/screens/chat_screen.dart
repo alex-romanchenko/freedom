@@ -49,6 +49,7 @@ import '../widgets/music_picker_sheet.dart' hide MusicTrack;
 import '../widgets/simple_emoji_picker.dart';
 import '../widgets/video_message_preview.dart';
 import '../widgets/chat_image_preview.dart';
+import '../widgets/video_link_preview.dart';
 import '../widgets/report_content_sheet.dart';
 import 'image_view_screen.dart';
 import 'video_view_screen.dart';
@@ -4192,6 +4193,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
         if (!hasVisualMedia && visibleText.isNotEmpty)
           buildBodyText(visibleText),
+        if (!hasVisualMedia && message.audio == null && message.file == null && firstVideoLink(visibleText) != null)
+          VideoLinkPreview(text: visibleText),
 
         if (message.image != null) ...[
           Stack(

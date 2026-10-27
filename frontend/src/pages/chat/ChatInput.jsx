@@ -12,6 +12,7 @@ import EmojiPicker from 'emoji-picker-react';
 import { t } from '../../utils/i18n';
 import { getFileUrl } from '../../api/fileUrl';
 import { CompactGifPicker, GifIcon } from './GifPicker';
+import ComposerVideoLinkPreview from './ComposerVideoLinkPreview';
 
 
 function ChatInput({
@@ -284,6 +285,7 @@ const handleSendAudio = async () => {
 )}
 
       <div className="chat-input-zone">
+        {!chatFile && !isRecording && !recordedAudio && <ComposerVideoLinkPreview text={text} />}
         <div className="chat-input-row">
           <div
             ref={inputBoxRef}
@@ -478,6 +480,7 @@ const handleSendAudio = async () => {
             {pickerTab === 'emoji' ? (
               <div className="compact-emoji-picker">
                 <EmojiPicker
+                  theme="auto"
                   onEmojiClick={(emojiData) => {
                     setText((prev) => prev + emojiData.emoji);
                   }}

@@ -64,6 +64,7 @@
   app.use('/api/group-chats', groupChatRoutes);
   app.use('/api/safety', safetyRoutes);
   app.use('/api/gifs', gifRoutes);
+  app.use('/api/link-preview', require('./routes/linkPreview.routes'));
   app.use('/api/posts', postCommentRoutes);
   app.use('/api/posts', postRoutes);
   app.get('/', (req, res) => {

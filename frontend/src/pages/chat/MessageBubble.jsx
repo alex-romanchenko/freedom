@@ -3,6 +3,8 @@ import { getFileUrl } from '../../api/fileUrl';
 import AudioMessagePlayer from './AudioMessagePlayer';
 import MessageStatus from './MessageStatus';
 import MessageVideo from './MessageVideo';
+import VideoLinkPreview from './VideoLinkPreview';
+import { firstVideoLink, isShortVideoLink } from '../../utils/videoLinks';
 import { t } from '../../utils/i18n';
 import { getIdentityColors, getIdentityNameColor } from '../../utils/identityColors';
 import {
@@ -346,6 +348,13 @@ function MessageBubble({
       ? replyMessage.text
       : message.text;
   const emojiCount = standaloneEmojiCount(visibleText);
+  const videoLink = !message.image && !message.video && !message.audio && !message.file ? firstVideoLink(visibleText) : '';
+  const standaloneVoice = Boolean(message.audio && !message.image && !message.video && !message.file &&
+    !visibleText?.trim() && !replyMessage && !forwardedMessage && !(isGroup && !isMine));
+  const messageMeta = <span className="message-meta">
+    <span className="message-time">{new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+    {isMine && <MessageStatus status={message.status} />}
+  </span>;
   const emojiClass = emojiCount === 1
     ? 'emoji-only emoji-only-single'
     : emojiCount > 1
@@ -424,7 +433,7 @@ function MessageBubble({
 
     <SwipeReplyBubble enabled={isGroup} onReply={onReply}>
     <div
-      className={`message-bubble ${message.image && /\.gif(?:\?|$)/i.test(message.image) ? 'has-gif' : ''} ${message.image || message.video ? 'has-media' : ''} ${
+      className={`message-bubble ${videoLink ? 'has-video-link' : ''} ${isShortVideoLink(videoLink) ? 'has-short-link' : ''} ${standaloneVoice ? 'has-standalone-voice' : ''} ${message.image && /\.gif(?:\?|$)/i.test(message.image) ? 'has-gif' : ''} ${message.image || message.video ? 'has-media' : ''} ${
         replyMessage ? 'has-reply' : ''
       } ${
         message.image || message.video ? (visibleText?.trim() || replyMessage || forwardedMessage || (isGroup && !isMine) ? 'has-media-caption' : 'has-media-only') : ''
@@ -459,6 +468,7 @@ function MessageBubble({
           <button
             type="button"
             className="message-reply-box"
+            style={{ '--reply-accent': getIdentityNameColor(replyMessage.name) }}
             onClick={() => onReplyTargetClick?.(replyMessage, message)}
           >
             <strong>
@@ -502,6 +512,7 @@ function MessageBubble({
             src={message.audio}
             duration={message.audio_duration}
             isMine={isMine}
+            footer={standaloneVoice ? messageMeta : null}
           />
         )}
 
@@ -537,7 +548,8 @@ function MessageBubble({
         </>
       )}
 
-      <span className="message-meta">
+      {!message.image && !message.video && !message.audio && !message.file && <VideoLinkPreview text={visibleText} language={language} />}
+      {!standaloneVoice && <span className="message-meta">
         <span className="message-time">
           {new Date(message.created_at).toLocaleTimeString([], {
             hour: '2-digit',
@@ -546,7 +558,7 @@ function MessageBubble({
         </span>
 
         {isMine && <MessageStatus status={message.status} />}
-      </span>
+      </span>}
 
     </div>
     {reactions.length > 0 && (
