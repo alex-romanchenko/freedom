@@ -17,18 +17,35 @@ function Friends({ username, onOpenChat, onOpenUser, onRequestsSeen, requestSign
   const [activeTab, setActiveTab] = useState('friends');
   const [query, setQuery] = useState('');
   const [friends, setFriends] = useState([]);
+  const [myFriends, setMyFriends] = useState([]);
+  const [friendsStatus, setFriendsStatus] = useState('loading');
+  const friendsRequestRef = useRef(0);
+  const currentUser = JSON.parse(localStorage.getItem('user') || 'null');
   const [searchResults, setSearchResults] = useState([]);
   const [searchStatus, setSearchStatus] = useState('');
   const searchRequestRef = useRef(0);
   const [incomingRequests, setIncomingRequests] = useState([]);
 
   const loadFriends = async () => {
-    const data = username
-      ? await getUserFriendsApi(username)
-      : await getFriendsApi();
-
-    setFriends(data);
+    const requestId = ++friendsRequestRef.current;
+    setFriendsStatus('loading');
+    try {
+      const [data, own] = username
+        ? await Promise.all([getUserFriendsApi(username), getFriendsApi()])
+        : await getFriendsApi().then(data => [data, data]);
+      if (requestId !== friendsRequestRef.current) return;
+      setFriends(data);
+      setMyFriends(own);
+      setFriendsStatus('done');
+    } catch (error) {
+      if (requestId !== friendsRequestRef.current) return;
+      console.error('Load friends failed:', error);
+      setFriendsStatus('error');
+    }
   };
+  const ownFriendIds = new Set(myFriends.map(user => String(user.id)));
+  const mutualFriends = friends.filter(user => ownFriendIds.has(String(user.id)));
+  const listedFriends = activeTab === 'mutual' ? mutualFriends : friends;
 
   const loadIncomingRequests = async () => {
     const data = await getIncomingRequestsApi();
@@ -38,7 +55,15 @@ function Friends({ username, onOpenChat, onOpenUser, onRequestsSeen, requestSign
   
 
 useEffect(() => {
+  setActiveTab('friends');
+  setFriends([]);
+  setMyFriends([]);
+  setQuery('');
+  setSearchResults([]);
+  setSearchStatus('');
+  searchRequestRef.current += 1;
   loadFriends();
+  return () => { friendsRequestRef.current += 1; };
 }, [username]);
 
 useEffect(() => {
@@ -110,7 +135,8 @@ useEffect(() => {
   const removeFriend = async (userId) => {
     await unfollowUserApi(userId);
 
-    setFriends((prev) => prev.filter((u) => u.id !== userId));
+    if (!username) setFriends((prev) => prev.filter((u) => u.id !== userId));
+    setMyFriends((prev) => prev.filter((u) => u.id !== userId));
 
     setSearchResults((prev) =>
       prev.map((u) =>
@@ -170,7 +196,7 @@ useEffect(() => {
         <p className="username">@{user.username}</p>
       </div>
 
-      <div className="friend-actions">
+      {String(user.id) !== String(currentUser?.id) && <div className="friend-actions">
         {isRequest ? (
           <>
             <button
@@ -195,7 +221,7 @@ useEffect(() => {
             {t('add', language)}
           </button>
         )}
-      </div>
+      </div>}
     </div>
   );
 
@@ -209,7 +235,7 @@ useEffect(() => {
           {t('friends', language)}
         </button>
 
-        <button
+        {!username && <button
           className={activeTab === 'requests' ? 'active' : ''}
           onClick={openRequestsTab}
         >
@@ -219,11 +245,15 @@ useEffect(() => {
               {requestsBadgeCount}
             </span>
           )}
-        </button>
+        </button>}
+        {username && <button className={activeTab === 'mutual' ? 'active' : ''} onClick={() => setActiveTab('mutual')}>
+          {t('mutual_friends', language)}
+        </button>}
       </div>
 
-      {activeTab === 'friends' && (
+      {(activeTab === 'friends' || (username && activeTab === 'mutual')) && (
         <>
+          {!username && <>
           <h3>{t('find_new_friends', language)}</h3>
 
           <div className="friends-search">
@@ -258,20 +288,25 @@ useEffect(() => {
           </div>
 
           <hr />
+          </>}
 
-          <h3>{t('your_friends', language)}</h3>
+          <h3>{username
+            ? activeTab === 'mutual' ? t('mutual_friends', language) : t('friends_of_user', language).replace('{username}', username)
+            : t('your_friends', language)}</h3>
 
           <div className="friends-list">
-            {friends.length === 0 && (
-              <p className="username">{t('no_friends', language)}</p>
+            {friendsStatus === 'loading' && <p className="username">{t('loading', language)}</p>}
+            {friendsStatus === 'error' && <p className="username">{t('friends_load_error', language)}</p>}
+            {friendsStatus === 'done' && listedFriends.length === 0 && (
+              <p className="username">{t(activeTab === 'mutual' ? 'no_mutual_friends' : 'no_friends', language)}</p>
             )}
 
-            {friends.map((user) => renderUserCard(user, true))}
+            {friendsStatus === 'done' && listedFriends.map((user) => renderUserCard({ ...user, is_following: ownFriendIds.has(String(user.id)) }, !username))}
           </div>
         </>
       )}
 
-      {activeTab === 'requests' && (
+      {!username && activeTab === 'requests' && (
         <>
           <h3>{t('friend_requests', language)}</h3>
 

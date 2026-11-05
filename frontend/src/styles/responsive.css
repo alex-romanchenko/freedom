@@ -489,12 +489,13 @@
   }
 
   .chat-layout.chat-open .chat-header {
-    position: fixed;
+    position: relative;
     top: 0;
     left: 0;
     right: 0;
     z-index: 35;
     min-height: 62px;
+    flex: 0 0 auto;
     background: rgba(255, 255, 255, 0.96);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
@@ -503,10 +504,34 @@
   .chat-layout.chat-open .messages-list {
     flex: 1 1 auto;
     min-height: 0;
-    margin-top: 62px;
+    margin-top: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .chat-layout.chat-open .chat-input-zone,
+  .chat-layout.chat-open .chat-input-row {
+    flex: 0 0 auto;
+  }
+
+  .chat-layout.chat-open .messages-shell {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .chat-layout.chat-open .messages-shell .messages-list {
+    height: 100%;
+    max-height: 100%;
+    padding-bottom: var(--composer-height, 100px);
+    scroll-padding-bottom: var(--composer-height, 100px);
+  }
+
+  .chat-layout.chat-open .chat-composer-overlay {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 8px;
+    right: 8px;
   }
 
   .chat-layout.chat-open .chat-input-zone,

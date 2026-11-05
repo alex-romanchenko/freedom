@@ -26,6 +26,8 @@ class _UserFriendsScreenState extends State<UserFriendsScreen> {
   final FriendService _friendService = FriendService();
 
   List<FriendModel> friends = [];
+  List<FriendModel> mutualFriends = [];
+  bool mutualTab = false;
   bool loading = true;
   String? error;
 
@@ -42,14 +44,24 @@ class _UserFriendsScreenState extends State<UserFriendsScreen> {
     });
 
     try {
-      final data = widget.isMyProfile
-          ? await _friendService.getFriends()
-          : await _friendService.getUserFriends(widget.username);
+      final lists = widget.isMyProfile
+          ? [await _friendService.getFriends()]
+          : await Future.wait([
+              _friendService.getUserFriends(widget.username),
+              _friendService.getFriends(),
+            ]);
+      final data = lists.first;
+      final ownIds = widget.isMyProfile
+          ? <int>{}
+          : lists[1].map((friend) => friend.id).toSet();
 
       if (!mounted) return;
 
       setState(() {
         friends = data;
+        mutualFriends = data
+            .where((friend) => ownIds.contains(friend.id))
+            .toList();
         loading = false;
       });
     } catch (e) {
@@ -92,57 +104,78 @@ class _UserFriendsScreenState extends State<UserFriendsScreen> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final listedFriends = mutualTab ? mutualFriends : friends;
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: Text(
-          context.tr('friends'),
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-        backgroundColor: colors.surface,
-      ),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : error != null
-          ? Center(child: Text(error!))
-          : friends.isEmpty
-          ? Center(child: Text(context.tr('no_friends')))
-          : RefreshIndicator(
-              onRefresh: loadFriends,
-              child: ListView.separated(
-                itemCount: friends.length,
-                separatorBuilder: (_, _) => Container(
-                  height: 1,
-                  margin: const EdgeInsets.only(left: 86),
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : Colors.black.withValues(alpha: 0.06),
+    return DefaultTabController(
+      length: widget.isMyProfile ? 1 : 2,
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+          title: Text(
+            widget.isMyProfile
+                ? context.tr('your_friends')
+                : context
+                      .tr('friends_of_user')
+                      .replaceAll('{username}', widget.username),
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          centerTitle: true,
+          backgroundColor: colors.surface,
+          bottom: widget.isMyProfile
+              ? null
+              : TabBar(
+                  onTap: (index) => setState(() => mutualTab = index == 1),
+                  tabs: [
+                    Tab(text: context.tr('friends')),
+                    Tab(text: context.tr('mutual_friends')),
+                  ],
                 ),
-                itemBuilder: (_, index) {
-                  final friend = friends[index];
+        ),
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+            ? Center(child: Text(error!))
+            : listedFriends.isEmpty
+            ? Center(
+                child: Text(
+                  context.tr(mutualTab ? 'no_mutual_friends' : 'no_friends'),
+                ),
+              )
+            : RefreshIndicator(
+                onRefresh: loadFriends,
+                child: ListView.separated(
+                  itemCount: listedFriends.length,
+                  separatorBuilder: (_, _) => Container(
+                    height: 1,
+                    margin: const EdgeInsets.only(left: 86),
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.06)
+                        : Colors.black.withValues(alpha: 0.06),
+                  ),
+                  itemBuilder: (_, index) {
+                    final friend = listedFriends[index];
 
-                  return Material(
-                    color: isDark ? colors.surface : Colors.transparent,
-                    child: ListTile(
-                      onTap: () => openUser(friend),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
+                    return Material(
+                      color: isDark ? colors.surface : Colors.transparent,
+                      child: ListTile(
+                        onTap: () => openUser(friend),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        leading: avatar(friend),
+                        title: Text(
+                          friend.displayName ?? 'Unknown',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text('@${friend.username ?? ''}'),
+                        trailing: const Icon(Icons.chevron_right),
                       ),
-                      leading: avatar(friend),
-                      title: Text(
-                        friend.displayName ?? 'Unknown',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text('@${friend.username ?? ''}'),
-                      trailing: const Icon(Icons.chevron_right),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
+      ),
     );
   }
 }

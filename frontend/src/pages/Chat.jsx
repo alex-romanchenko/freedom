@@ -119,8 +119,10 @@ useEffect(() => {
     const container = messagesContainerRef.current;
     if (!composer || !container) return;
     const updateHeight = () => {
+      const wasAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 50;
       const height = `${Math.ceil(composer.getBoundingClientRect().height) + 24}px`;
       container.parentElement.style.setProperty('--composer-height', height);
+      if (wasAtBottom) container.scrollTop = container.scrollHeight;
     };
     updateHeight();
     const observer = new ResizeObserver(updateHeight);
@@ -188,9 +190,8 @@ const scrollToBottom = () => {
     setReplyReturnPosition(null);
     return;
   }
-  messagesEndRef.current?.scrollIntoView({
-    behavior: 'smooth',
-  });
+  const container = messagesContainerRef.current;
+  container?.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
 
   setShowScrollButton(false);
   setUnreadRemaining(0);
@@ -594,9 +595,13 @@ const handleGroupDeletedOrLeft = async () => {
       setHighlightedMessageId(messageId);
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
-          messagesContainerRef.current
-            .querySelector(`[data-message-id="${messageId}"]`)
-            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const list = messagesContainerRef.current;
+          const target = list?.querySelector(`[data-message-id="${messageId}"]`);
+          if (list && target) {
+            const top = list.scrollTop + target.getBoundingClientRect().top -
+              list.getBoundingClientRect().top - (list.clientHeight - target.offsetHeight) / 2;
+            list.scrollTo({ top, behavior: 'smooth' });
+          }
         });
       });
 

@@ -291,6 +291,75 @@ body.dark .twitter-search-user p {
 }
 
 /* Telegram-inspired night palette, scoped to messaging only. */
+body.dark .create-group-header,
+body.dark .group-info-header,
+body.dark .group-info-tabs,
+body.dark .group-members-block {
+  border-color: var(--border);
+}
+body.dark .create-group-header button,
+body.dark .group-info-header button,
+body.dark .create-group-user-row,
+body.dark .group-member-row {
+  color: var(--text-primary);
+}
+body.dark .create-group-user-row:hover,
+body.dark .group-member-row:hover {
+  background: var(--surface-hover);
+}
+body.dark .selected-user-chip {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+body.dark .selected-user-chip:hover { background: #8774e126; }
+body.dark .selected-user-chip svg { color: var(--text-muted); }
+body.dark .create-group-user-info > span,
+body.dark .group-member-info > span:not(.online),
+body.dark .group-info-main > p {
+  color: var(--text-muted);
+}
+body.dark .create-group-checkbox { border-color: #657187; color: var(--text-primary); }
+body.dark .create-group-checkbox.checked {
+  background: #8774e1;
+  border-color: #8774e1;
+  color: #ffffff;
+}
+body.dark .create-group-avatar {
+  background: #8774e126;
+}
+body.dark .create-group-avatar svg { color: #b9aaff; }
+body.dark .create-group-next-btn,
+body.dark .group-edit-name-box button {
+  background: #8774e1;
+  color: #ffffff;
+}
+body.dark .create-group-next-btn:hover:not(:disabled),
+body.dark .group-edit-name-box button:hover { background: #9684ec; }
+body.dark .create-group-next-btn:disabled {
+  background: #393447;
+  color: #a49abf;
+}
+body.dark .group-info-header > button:first-child,
+body.dark .group-edit-icon-btn,
+body.dark .group-action-btn,
+body.dark .group-add-members-action {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+body.dark .group-edit-icon-btn:hover,
+body.dark .group-action-btn:hover:not(:disabled),
+body.dark .group-add-members-action:hover {
+  background: #8774e126;
+}
+body.dark .group-action-btn-danger,
+body.dark .group-remove-member-btn { color: #ff7070; }
+body.dark .group-info-tabs button { color: var(--text-muted); }
+body.dark .group-info-tabs button.active,
+body.dark .group-add-member-btn {
+  background: #8774e126;
+  color: #b9aaff;
+}
+
 body.dark .message-context-menu,
 body.dark .message-reaction-picker,
 body.dark .reaction-details-sheet {
@@ -561,6 +630,10 @@ body.dark .chat-layout .message-row .message-bubble.has-media-only {
 body.dark .chat-layout .message-bubble p a { color: #86c9ff; }
 body.dark .chat-layout .message-row.mine .message-bubble p a { color: #ffffff; }
 body.dark .chat-layout .message-row.mine .message-time { color: #e1dcff; }
+body.dark .chat-layout .message-row.mine .call-event-meta { color: #ffffff; }
+body.dark .chat-layout .message-row.theirs .call-event-meta { color: var(--text-muted); }
+body.dark .chat-layout .message-row.mine .call-event-action { color: #ffffff; }
+body.dark .chat-layout .message-row.mine .call-event-action:hover { background: #ffffff20; }
 body.dark .chat-layout .message-row.theirs .message-time { color: #a3a3a3; }
 
 body.dark .chat-layout .message-reply-box {
