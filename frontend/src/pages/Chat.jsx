@@ -3,12 +3,15 @@ import FloatingChatDate from './chat/FloatingChatDate';
 import { formatChatDate, messageDayKey } from '../utils/chatDates';
 import { createPortal } from 'react-dom';
 import ChatHeader from './chat/ChatHeader';
+import { countUnreadBelow, initialUnreadMessages } from '../utils/chatUnread';
+import { fetchChatHistory } from '../utils/chatHistory';
+import MessageRequestPanel from './chat/MessageRequestPanel';
 import MediaPreviewModal from './chat/MediaPreviewModal';
 import ChatInput from './chat/ChatInput';
 import ForwardModal from './chat/ForwardModal';
 import MessageContextMenu from './chat/MessageContextMenu';
 import ChatSidebar from './chat/ChatSidebar';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import api from '../api/api';
 import socket from '../socket';
 import { deleteConversationApi } from '../api/messagesApi';
@@ -45,15 +48,27 @@ function Chat({
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [unreadBoundaryId, setUnreadBoundaryId] = useState(null);
   const [unreadMessageIds, setUnreadMessageIds] = useState([]);
+  const hasUnreadMessages = unreadMessageIds.length > 0;
   const [unreadRemaining, setUnreadRemaining] = useState(0);
   const [selectedConv, setSelectedConv] = useState(null);
+  const [requestGate, setRequestGate] = useState(null);
+  const messageLoadRef = useRef(0);
+  const historyAbortRef = useRef(null);
+  const [requestBusy, setRequestBusy] = useState(false);
+  const [requestError, setRequestError] = useState(false);
+  const requestPending = selectedConv && (
+    requestGate?.id === String(selectedConv.id) ? requestGate.pending : selectedConv.message_request === true
+  );
+  const requestChecking = selectedConv && requestGate?.id === String(selectedConv.id) && requestGate.checking;
+  const requestLoadFailed = selectedConv && requestGate?.id === String(selectedConv.id) && requestGate.failed;
   const [isFakeFullscreen, setIsFakeFullscreen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [highlightedMessageId, setHighlightedMessageId] = useState(null);
   const [messageMenu, setMessageMenu] = useState(null);
   const [showChatEmoji, setShowChatEmoji] = useState(false);
   const [hasMoreMessages, setHasMoreMessages] = useState(true);
-  const [isLoadingOldMessages, setIsLoadingOldMessages] = useState(false);
+  const loadingOlderRef = useRef(null);
+  const olderScrollAnchorRef = useRef(null);
   const [openedImage, setOpenedImage] = useState(null);
   const [openedVideo, setOpenedVideo] = useState(null);
   const [deleteDialogId, setDeleteDialogId] = useState(null);
@@ -110,17 +125,22 @@ useEffect(() => {
   const unreadPositionPendingRef = useRef(false);
   const unreadPositionCancelledRef = useRef(false);
   const unreadCompletedRef = useRef(true);
-  const markingReadRef = useRef(false);
+  const markingReadRef = useRef(new Map());
   const unreadMarkerRef = useRef(null);
+  const unreadRowsRef = useRef(null);
+  const scrollInputRef = useRef(0);
   const chatImageInputRef = useRef(null);
   const textareaRef = useRef(null);
   useEffect(() => {
     const composer = composerOverlayRef.current;
     const container = messagesContainerRef.current;
     if (!composer || !container) return;
+    let previousHeight;
     const updateHeight = () => {
-      const wasAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 50;
       const height = `${Math.ceil(composer.getBoundingClientRect().height) + 24}px`;
+      if (height === previousHeight) return;
+      previousHeight = height;
+      const wasAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 50;
       container.parentElement.style.setProperty('--composer-height', height);
       if (wasAtBottom) container.scrollTop = container.scrollHeight;
     };
@@ -128,7 +148,7 @@ useEffect(() => {
     const observer = new ResizeObserver(updateHeight);
     observer.observe(composer);
     return () => observer.disconnect();
-  }, [selectedConv?.id]);
+  }, [selectedConv?.id, requestChecking, requestPending, requestLoadFailed]);
   const chatEmojiRef = useRef(null);
   const joinedConversationRef = useRef(null);
   const videoCallBoxRef = useRef(null);
@@ -193,14 +213,13 @@ const scrollToBottom = () => {
   const container = messagesContainerRef.current;
   container?.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
 
-  setShowScrollButton(false);
-  setUnreadRemaining(0);
-  setUnreadMessageIds([]);
-  unreadCompletedRef.current = true;
-  if (selectedConv?.id) markConversationRead(selectedConv.id);
+  unreadPositionCancelledRef.current = true;
+  unreadPositionPendingRef.current = false;
+  if (container) updateUnreadProgress(container);
 };
 
 const handleGroupDeletedOrLeft = async () => {
+  cancelMessageLoad();
   setSelectedConv(null);
   setMessages([]);
   setShowGroupInfo(false);
@@ -310,17 +329,43 @@ const handleGroupDeletedOrLeft = async () => {
   }
 };
 
+  const cancelMessageLoad = () => {
+    messageLoadRef.current += 1;
+    historyAbortRef.current?.abort();
+  };
+
   const loadMessages = async (id, conversationOverride = null) => {
+    const load = ++messageLoadRef.current;
+    historyAbortRef.current?.abort();
+    const controller = new AbortController();
+    historyAbortRef.current = controller;
     const conversation =
       conversationOverride ||
       conversations.find((item) => String(item.id) === String(id)) ||
       (String(selectedConv?.id) === String(id) ? selectedConv : null);
+    const privateChat = conversation?.type !== 'group' && conversation?.type !== 'saved' && !conversation?.is_saved;
+    const knownPending = requestGate?.id === String(id)
+      ? requestGate.pending === true
+      : conversation?.message_request === true;
+    setRequestGate({ id: String(id), pending: knownPending, checking: true });
     const unreadCount = Math.max(Number(conversation?.unread_count || 0), 0);
     const limit = Math.max(30, unreadCount + 1);
-    const res = await api.get(`/messages/${id}?limit=${limit}`);
-    const unreadItems = unreadCount > 0
-      ? res.data.slice(-Math.min(unreadCount, res.data.length))
-      : [];
+    let history;
+    try {
+      history = await fetchChatHistory(api, id, { limit, privateChat, knownPending, signal: controller.signal });
+    } catch {
+      if (!controller.signal.aborted && load === messageLoadRef.current) {
+        setRequestGate({ id: String(id), pending: knownPending, failed: true });
+      }
+      return;
+    }
+    if (controller.signal.aborted || load !== messageLoadRef.current) return;
+    setRequestGate({ id: String(id), pending: history.pending });
+    if (history.pending) {
+      setMessages([]);
+      return;
+    }
+    const unreadItems = initialUnreadMessages(history.messages, currentUser?.id, unreadCount);
 
     shouldScrollToBottomRef.current = unreadItems.length === 0;
     unreadPositionPendingRef.current = unreadItems.length > 0;
@@ -329,8 +374,9 @@ const handleGroupDeletedOrLeft = async () => {
     setUnreadMessageIds(unreadItems.map((message) => String(message.id)));
     setUnreadBoundaryId(unreadItems[0]?.id ?? null);
     setUnreadRemaining(unreadItems.length);
-    setMessages(res.data);
-    setHasMoreMessages(res.data.length === limit);
+    setShowScrollButton(false);
+    setMessages(history.messages);
+    setHasMoreMessages(history.messages.length === limit);
 
     if (String(joinedConversationRef.current) !== String(id)) {
       socket.emit('joinConversation', id);
@@ -342,7 +388,7 @@ const handleGroupDeletedOrLeft = async () => {
     if (
       !selectedConv ||
       messages.length === 0 ||
-      isLoadingOldMessages ||
+      loadingOlderRef.current === messageLoadRef.current ||
       !hasMoreMessages
     ) {
       return;
@@ -351,30 +397,40 @@ const handleGroupDeletedOrLeft = async () => {
     const el = messagesContainerRef.current;
     if (!el) return;
 
-    const oldScrollHeight = el.scrollHeight;
     const oldestMessage = messages[0];
-
-    setIsLoadingOldMessages(true);
-
-    const res = await api.get(
-      `/messages/${selectedConv.id}?before=${oldestMessage.created_at}&limit=30`
-    );
-
-    if (res.data.length < 30) {
-      setHasMoreMessages(false);
+    const load = messageLoadRef.current;
+    loadingOlderRef.current = load;
+    const signal = historyAbortRef.current?.signal;
+    try {
+      const { data } = await api.get(`/messages/${selectedConv.id}`, {
+        signal,
+        params: { before: oldestMessage.created_at, limit: 30 },
+      });
+      if (signal?.aborted || load !== messageLoadRef.current) return;
+      if (data.length < 30) setHasMoreMessages(false);
+      if (!data.length) return;
+      const anchor = el.querySelector(`[data-message-id="${oldestMessage.id}"]`);
+      if (anchor) olderScrollAnchorRef.current = { anchor, top: anchor.getBoundingClientRect().top, load };
+      setMessages((prev) => [...data, ...prev]);
+    } catch (error) {
+      if (!signal?.aborted) console.error('Failed to load older messages:', error);
+    } finally {
+      if (loadingOlderRef.current === load) loadingOlderRef.current = null;
     }
-
-    setMessages((prev) => [...res.data, ...prev]);
-
-    setTimeout(() => {
-      el.scrollTop = el.scrollHeight - oldScrollHeight;
-    }, 0);
-
-    setIsLoadingOldMessages(false);
   };
 
-  const refreshConversations = async () => {
-    const res = await api.get('/messages');
+  useLayoutEffect(() => {
+    const previous = olderScrollAnchorRef.current;
+    olderScrollAnchorRef.current = null;
+    const container = messagesContainerRef.current;
+    if (!previous || previous.load !== messageLoadRef.current || !container?.contains(previous.anchor)) return;
+    container.scrollTop += previous.anchor.getBoundingClientRect().top - previous.top;
+  }, [messages]);
+
+  const refreshConversations = async ({ openFirst = false, signal } = {}) => {
+    const load = messageLoadRef.current;
+    const res = await api.get('/messages', { signal });
+    if (signal?.aborted) return;
     setConversations(res.data);
 
     const totalUnread = res.data.reduce((sum, conv) => {
@@ -383,13 +439,54 @@ const handleGroupDeletedOrLeft = async () => {
 
     onUnreadCountChange(totalUnread);
 
+    if (!openFirst || load !== messageLoadRef.current) return;
+
     const isCompactChat =
       window.innerWidth <= 768 ||
       (window.innerWidth <= 1024 && window.matchMedia('(orientation: portrait)').matches);
 
-    if (!selectedConv && res.data.length > 0 && !isCompactChat) {
-      setSelectedConv(res.data[0]);
-      await loadMessages(res.data[0].id, res.data[0]);
+    const first = res.data.find((item) => !item.message_request);
+    const hasRequestedChat = res.data.some((item) =>
+      (selectedUserId && String(item.user_id) === String(selectedUserId)) ||
+      (selectedConversationId && String(item.id) === String(selectedConversationId))
+    );
+    if (first && !isCompactChat && !hasRequestedChat) {
+      setSelectedConv(first);
+      await loadMessages(first.id, first);
+    }
+  };
+
+  const handleRequestAction = async (action) => {
+    if (!selectedConv || requestBusy) return;
+    setRequestError(false);
+    if (action === 'ignore') {
+      cancelMessageLoad();
+      setSelectedUserId?.(null);
+      setSelectedConversationId?.(null);
+      setSelectedConv(null);
+      setMessages([]);
+      return;
+    }
+    setRequestBusy(true);
+    const load = messageLoadRef.current;
+    try {
+      await api.post(`/messages/${selectedConv.id}/request`, { action });
+      if (load !== messageLoadRef.current) return;
+      if (action === 'open') await loadMessages(selectedConv.id);
+      else {
+        cancelMessageLoad();
+        setSelectedUserId?.(null);
+        setSelectedConversationId?.(null);
+        setSelectedConv(null);
+        setMessages([]);
+        void refreshConversations();
+      }
+    } catch (error) {
+      if (load !== messageLoadRef.current) return;
+      if (error.response?.status === 409) await loadMessages(selectedConv.id).catch(() => setRequestError(true));
+      else setRequestError(true);
+    } finally {
+      setRequestBusy(false);
     }
   };
 
@@ -397,6 +494,7 @@ const handleGroupDeletedOrLeft = async () => {
     await deleteConversationApi(conversationId);
 
     if (selectedConv?.id === conversationId) {
+      cancelMessageLoad();
       setSelectedConv(null);
       setMessages([]);
     }
@@ -413,12 +511,16 @@ const handleGroupDeletedOrLeft = async () => {
   };
 
   const pinMessagesToBottom = (settle = false) => {
+    const el = messagesContainerRef.current;
+    const load = messageLoadRef.current;
+    const input = scrollInputRef.current;
     const scroll = () => {
-      const el = messagesContainerRef.current;
-      if (el) el.scrollTop = el.scrollHeight;
+      if (el && messagesContainerRef.current === el && load === messageLoadRef.current && input === scrollInputRef.current) {
+        el.scrollTop = el.scrollHeight;
+      }
     };
 
-    requestAnimationFrame(() => requestAnimationFrame(scroll));
+    requestAnimationFrame(scroll);
     if (settle) window.setTimeout(scroll, 120);
   };
 
@@ -452,39 +554,78 @@ const handleGroupDeletedOrLeft = async () => {
   };
 
   const markConversationRead = async (conversationId) => {
-    if (!conversationId || markingReadRef.current) return;
-    markingReadRef.current = true;
-    try {
-      await api.post(`/messages/${conversationId}/read`);
-      const conversationsRes = await api.get('/messages');
-      setConversations(conversationsRes.data);
-      const totalUnread = conversationsRes.data.reduce((sum, conv) => {
-        return sum + Number(conv.unread_count || 0);
-      }, 0);
-      onUnreadCountChange(totalUnread);
-    } finally {
-      markingReadRef.current = false;
-    }
+    if (!conversationId) return false;
+    const key = String(conversationId);
+    if (markingReadRef.current.has(key)) return markingReadRef.current.get(key);
+    const request = (async () => {
+      try {
+        const { data } = await api.post(`/messages/${conversationId}/read`);
+        if (data?.pending) return false;
+      } catch (error) {
+        console.error('Mark conversation read failed:', error);
+        return false;
+      }
+      try {
+        const { data } = await api.get('/messages');
+        setConversations(data);
+        onUnreadCountChange(data.reduce((sum, conv) => sum + Number(conv.unread_count || 0), 0));
+      } catch (error) {
+        console.error('Refresh read counts failed:', error);
+      }
+      return true;
+    })().finally(() => markingReadRef.current.delete(key));
+    markingReadRef.current.set(key, request);
+    return request;
   };
 
   const updateUnreadProgress = (container) => {
-    if (unreadCompletedRef.current || unreadMessageIds.length === 0) return;
-    const containerBottom = container.getBoundingClientRect().bottom;
-    const calculatedRemaining = unreadMessageIds.reduce((count, id) => {
-      const item = container.querySelector(`[data-message-id="${id}"]`);
-      return count + (!item || item.getBoundingClientRect().bottom > containerBottom + 2 ? 1 : 0);
-    }, 0);
-
-    setUnreadRemaining((previous) => Math.min(previous, calculatedRemaining));
-
-    const distanceFromBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight;
-    if (distanceFromBottom <= 50) {
-      unreadCompletedRef.current = true;
-      setUnreadRemaining(0);
-      setUnreadMessageIds([]);
-      markConversationRead(selectedConv?.id);
+    if (document.hidden || unreadCompletedRef.current || !container.clientHeight || !unreadMessageIds.length) return;
+    const composer = composerOverlayRef.current;
+    const bottom = container.getBoundingClientRect().bottom;
+    const visibleBottom = composer ? Math.min(bottom, composer.getBoundingClientRect().top) : bottom;
+    const atBottom = container.scrollHeight - container.scrollTop - container.clientHeight <= 2;
+    let index = unreadRowsRef.current;
+    if (index?.container !== container || index.messages !== messages || index.ids !== unreadMessageIds) {
+      const ids = new Set(unreadMessageIds);
+      const rows = Array.from(container.querySelectorAll(':scope > [data-message-id]'))
+        .filter((row) => ids.has(row.dataset.messageId));
+      index = { container, messages, ids: unreadMessageIds, rows, missingCount: ids.size - rows.length };
+      unreadRowsRef.current = index;
     }
+    const remaining = countUnreadBelow(index.rows, index.missingCount, visibleBottom, atBottom);
+    setUnreadRemaining((previous) => Math.min(previous, remaining));
+    if (remaining || !selectedConv) return;
+
+    const load = messageLoadRef.current;
+    const seenIds = new Set(unreadMessageIds);
+    unreadCompletedRef.current = true;
+    unreadPositionPendingRef.current = false;
+    void markConversationRead(selectedConv.id).then((read) => {
+      if (load !== messageLoadRef.current) return;
+      if (read) {
+        setUnreadMessageIds((ids) => ids.filter((id) => !seenIds.has(id)));
+        setUnreadBoundaryId((id) => seenIds.has(String(id)) ? null : id);
+      } else {
+        unreadCompletedRef.current = false;
+        setUnreadRemaining(unreadMessageIds.length);
+      }
+    });
+  };
+
+  const checkVisibleUnread = useEffectEvent((container) => updateUnreadProgress(container));
+  const trackChatScroll = useEffectEvent((container, previousTop) => {
+    const top = container.scrollTop;
+    setShowScrollButton(container.scrollHeight - top - container.clientHeight > 250);
+    if (!unreadPositionPendingRef.current && top < 40 && top < previousTop) {
+      void loadOlderMessages();
+    }
+    return top;
+  });
+
+  const handleScrollInput = () => {
+    scrollInputRef.current += 1;
+    unreadPositionCancelledRef.current = true;
+    unreadPositionPendingRef.current = false;
   };
 
   const parseForwardMessage = (messageText) => {
@@ -1132,7 +1273,14 @@ useEffect(() => {
 }, [isInCall, isFakeFullscreen, attachVideoStreams]);
 
   useEffect(() => {
-    refreshConversations();
+    const controller = new AbortController();
+    refreshConversations({ openFirst: true, signal: controller.signal }).catch((error) => {
+      if (!controller.signal.aborted) console.error('Failed to load chats:', error);
+    });
+    return () => {
+      controller.abort();
+      historyAbortRef.current?.abort();
+    };
   }, []);
 
   useEffect(() => {
@@ -1259,6 +1407,16 @@ useEffect(() => {
 
   useEffect(() => {
     function handleNewMessage(data) {
+      if (data.messageRequest) {
+        if (String(data.conversationId) === String(selectedConv?.id)) {
+          cancelMessageLoad();
+          setRequestGate({ id: String(data.conversationId), pending: true });
+          setRequestError(false);
+          setMessages([]);
+        }
+        refreshConversations();
+        return;
+      }
       const isMyMessage =
         String(data.message.sender_id) === String(currentUser?.id);
 
@@ -1273,9 +1431,7 @@ useEffect(() => {
 
         appendMessageOnce(data.message);
 
-        if (shouldFollowMessage) {
-          markConversationRead(data.conversationId);
-        } else if (!isMyMessage) {
+        if (!isMyMessage) {
           unreadCompletedRef.current = false;
           setUnreadBoundaryId((previous) => previous ?? data.message.id);
           setUnreadMessageIds((previous) => [
@@ -1283,17 +1439,33 @@ useEffect(() => {
             String(data.message.id),
           ]);
           setUnreadRemaining((previous) => previous + 1);
-          setShowScrollButton(true);
+          if (!shouldFollowMessage) setShowScrollButton(true);
         }
       } else {
         refreshConversations();
       }
     }
 
+    function handleRequestResolved({ conversationId, action }) {
+      if (String(conversationId) === String(selectedConv?.id)) {
+        if (action === 'block') {
+          cancelMessageLoad();
+          setSelectedUserId?.(null);
+          setSelectedConversationId?.(null);
+          setSelectedConv(null);
+          setMessages([]);
+        } else {
+          void loadMessages(conversationId).catch(console.error);
+        }
+      }
+      void refreshConversations();
+    }
     socket.on('newMessage', handleNewMessage);
+    socket.on('messageRequestResolved', handleRequestResolved);
 
     return () => {
       socket.off('newMessage', handleNewMessage);
+      socket.off('messageRequestResolved', handleRequestResolved);
     };
   }, [selectedConv, currentUser?.id]);
 
@@ -1374,41 +1546,42 @@ useEffect(() => {
   };
 }, [selectedConv?.id, currentUser?.id]);
 
-useEffect(() => {
+useLayoutEffect(() => {
   if (!unreadBoundaryId || !unreadPositionPendingRef.current) return;
 
   const container = messagesContainerRef.current;
   const marker = unreadMarkerRef.current;
   if (!container || !marker) return;
 
-  let disposed = false;
+  const load = messageLoadRef.current;
+  let frame;
   const positionMarker = () => {
-    if (disposed || unreadPositionCancelledRef.current) return;
+    frame = undefined;
+    if (load !== messageLoadRef.current || !unreadPositionPendingRef.current || unreadPositionCancelledRef.current) return;
     const containerRect = container.getBoundingClientRect();
     const markerRect = marker.getBoundingClientRect();
     container.scrollTop +=
       markerRect.top - containerRect.top - container.clientHeight * 0.25;
   };
 
-  requestAnimationFrame(positionMarker);
-  const timers = [300, 800, 1600, 2600].map((delay) =>
-    window.setTimeout(positionMarker, delay)
-  );
-  container.addEventListener('load', positionMarker, true);
-  container.addEventListener('loadedmetadata', positionMarker, true);
+  const schedulePosition = () => {
+    if (frame == null && unreadPositionPendingRef.current) frame = requestAnimationFrame(positionMarker);
+  };
+  positionMarker();
+  container.addEventListener('load', schedulePosition, true);
+  container.addEventListener('loadedmetadata', schedulePosition, true);
 
   const finishTimer = window.setTimeout(() => {
     unreadPositionPendingRef.current = false;
   }, 2800);
 
   return () => {
-    disposed = true;
-    timers.forEach(window.clearTimeout);
+    cancelAnimationFrame(frame);
     window.clearTimeout(finishTimer);
-    container.removeEventListener('load', positionMarker, true);
-    container.removeEventListener('loadedmetadata', positionMarker, true);
+    container.removeEventListener('load', schedulePosition, true);
+    container.removeEventListener('loadedmetadata', schedulePosition, true);
   };
-}, [unreadBoundaryId, messages.length]);
+}, [selectedConv?.id, unreadBoundaryId, messages.length]);
 
   useEffect(() => {
     const el = messagesContainerRef.current;
@@ -1424,11 +1597,52 @@ useEffect(() => {
     }
 
     if (isUserAtBottom()) {
-      requestAnimationFrame(() => {
-        el.scrollTop = el.scrollHeight;
-      });
+      pinMessagesToBottom();
     }
   }, [messages]);
+
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    let frame;
+    let lastTop = container.scrollTop;
+    let scrolled = false;
+    const scheduleCheck = () => {
+      if (frame != null) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        if (scrolled) {
+          scrolled = false;
+          lastTop = trackChatScroll(container, lastTop);
+        }
+        checkVisibleUnread(container);
+      });
+    };
+    const onScroll = () => {
+      scrolled = true;
+      scheduleCheck();
+    };
+    const observer = hasUnreadMessages ? new ResizeObserver(scheduleCheck) : null;
+    if (observer) {
+      observer.observe(container);
+      const composer = composerOverlayRef.current;
+      if (composer) observer.observe(composer);
+      container.addEventListener('load', scheduleCheck, true);
+      container.addEventListener('loadedmetadata', scheduleCheck, true);
+      document.addEventListener('visibilitychange', scheduleCheck);
+      scheduleCheck();
+    }
+    container.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      container.removeEventListener('scroll', onScroll);
+      container.removeEventListener('load', scheduleCheck, true);
+      container.removeEventListener('loadedmetadata', scheduleCheck, true);
+      document.removeEventListener('visibilitychange', scheduleCheck);
+    };
+  }, [selectedConv?.id, requestPending, requestChecking, requestLoadFailed, hasUnreadMessages, messages.length]);
 
   const videoCallContent =
   isInCall && isVideoCall ? (
@@ -1581,7 +1795,7 @@ useEffect(() => {
           onSearchResult={openSearchResult}
         />
       <div className="chat-window">
-        {pendingPhotos.length > 0 && <PhotoSendModal files={pendingPhotos} caption={text} onCaption={setText} onFiles={setPendingPhotos} language={language}
+        {!requestPending && !requestChecking && !requestLoadFailed && pendingPhotos.length > 0 && <PhotoSendModal files={pendingPhotos} caption={text} onCaption={setText} onFiles={setPendingPhotos} language={language}
           onClose={() => setPendingPhotos([])} onSend={async () => {
             const batchId = crypto.randomUUID();
             for (let index = 0; index < pendingPhotos.length; index += 1) {
@@ -1589,7 +1803,22 @@ useEffect(() => {
               setPendingPhotos((remaining) => remaining.slice(1));
             }
           }} />}
-        {selectedConv ? (
+        {requestChecking || requestLoadFailed ? (
+          <div className="message-request-screen">
+            <button type="button" className="message-request-back secondary-btn" onClick={() => handleRequestAction('ignore')}>{t('close', language)}</button>
+            {requestLoadFailed
+              ? <button type="button" className="secondary-btn" onClick={() => loadMessages(selectedConv.id)}>{t('message_request_error', language)}</button>
+              : <p role="status">{t('loading', language)}</p>}
+          </div>
+        ) : requestPending ? (
+          <MessageRequestPanel
+            name={selectedConv.display_name || selectedConv.username}
+            language={language}
+            busy={requestBusy}
+            error={requestError}
+            onAction={handleRequestAction}
+          />
+        ) : selectedConv ? (
           <>
             <ChatHeader
               selectedConv={selectedConv}
@@ -1619,29 +1848,10 @@ useEffect(() => {
             <div
               className="messages-list custom-scroll"
               ref={messagesContainerRef}
-              onPointerDown={() => {
-                unreadPositionCancelledRef.current = true;
-                unreadPositionPendingRef.current = false;
-              }}
-              onWheel={() => {
-                unreadPositionCancelledRef.current = true;
-                unreadPositionPendingRef.current = false;
-              }}
-              onScroll={(e) => {
-                const el = e.currentTarget;
-
-                const distanceFromBottom =
-                  el.scrollHeight - el.scrollTop - el.clientHeight;
-
-                setShowScrollButton(distanceFromBottom > 250);
-
-                if (!unreadPositionPendingRef.current) {
-                  updateUnreadProgress(el);
-                }
-
-                if (el.scrollTop < 40) {
-                  loadOlderMessages();
-                }
+              onPointerDown={handleScrollInput}
+              onWheel={(event) => {
+                handleScrollInput();
+                if (event.deltaY < 0 && event.currentTarget.scrollTop <= 0) void loadOlderMessages();
               }}
             >
               {messages.map((m, index) => {
@@ -1822,6 +2032,7 @@ useEffect(() => {
         selectedConv &&
         selectedConv.type !== 'group' && (
         <ContactInfoPanel
+          key={selectedConv.id}
           conversation={selectedConv}
           onOpenUser={onOpenUser}
           onDeleteConversation={() => setDeleteDialogId(selectedConv.id)}
@@ -1829,7 +2040,10 @@ useEffect(() => {
           language={language}
           onClose={(closeChat) => {
             setShowContactInfo(false);
-            if (closeChat) setSelectedConv(null);
+            if (closeChat) {
+              cancelMessageLoad();
+              setSelectedConv(null);
+            }
           }}
           onStartCall={(withVideo) => startCall(selectedConv.user_id, withVideo)}
         />

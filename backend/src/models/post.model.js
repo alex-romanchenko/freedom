@@ -81,6 +81,7 @@ async function getFeedByFollowing(userId, limit = 20, offset = 0) {
   const result = await pool.query(`
     SELECT 
       posts.id,
+      posts.user_id,
       posts.text,
       posts.image,
       posts.video,

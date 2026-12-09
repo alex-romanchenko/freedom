@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../config/api_config.dart';
+import '../localization/app_localizations.dart';
 import 'api_http_client.dart';
 import 'diagnostic_log.dart';
 import '../services/call_manager.dart';
@@ -392,20 +393,22 @@ class PushService {
           tag: 'conversation_$conversationId',
           onlyAlertOnce: false,
           styleInformation: styleInformation,
-          actions: [
-            AndroidNotificationAction(
-              replyActionId,
-              await notificationWord('reply'),
-              showsUserInterface: true,
-              cancelNotification: true,
-            ),
-            AndroidNotificationAction(
-              markReadActionId,
-              await notificationWord('mark_read'),
-              showsUserInterface: false,
-              cancelNotification: true,
-            ),
-          ],
+          actions: message.data['messageRequest'] == 'true'
+              ? []
+              : [
+                  AndroidNotificationAction(
+                    replyActionId,
+                    await notificationWord('reply'),
+                    showsUserInterface: true,
+                    cancelNotification: true,
+                  ),
+                  AndroidNotificationAction(
+                    markReadActionId,
+                    await notificationWord('mark_read'),
+                    showsUserInterface: false,
+                    cancelNotification: true,
+                  ),
+                ],
         ),
       ),
       payload: jsonEncode(message.data),
@@ -435,6 +438,7 @@ class PushService {
   static Future<void> markConversationReadFromNotification(
     Map<String, dynamic> data,
   ) async {
+    if (data['messageRequest'] == 'true') return;
     final conversationId = data['conversationId']?.toString();
     if (conversationId == null || conversationId.isEmpty) return;
 
@@ -454,6 +458,13 @@ class PushService {
   }
 
   static Future<String> messagePreviewText(Map<String, dynamic> data) async {
+    if (data['messageRequest'] == 'true') {
+      final prefs = await SharedPreferences.getInstance();
+      return AppStrings.value(
+        prefs.getString('appLanguage') ?? 'en',
+        'message_request_notification',
+      );
+    }
     if (data['type'] == 'reaction') {
       final reaction = data['reaction']?.toString().trim() ?? '';
       final prefs = await SharedPreferences.getInstance();

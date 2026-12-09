@@ -13,6 +13,27 @@ body {
   --text-primary: #111827;
   --text-muted: #64748b;
   --input-placeholder: #7b8493;
+  --card-shadow: 0 8px 24px rgba(15, 23, 42, 0.11);
+}
+
+body:not(.dark) .right-sidebar .side-card,
+body:not(.dark) .right-sidebar .twitter-search-box:not(:focus-within) {
+  border-color: transparent;
+  box-shadow: var(--card-shadow);
+}
+
+@media (min-width: 1025px) {
+  body:not(.dark) .left-sidebar-surface {
+    border-color: transparent;
+    box-shadow: var(--card-shadow);
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) and (orientation: landscape) {
+  body:not(.dark) .desktop-layout .left-sidebar {
+    border-color: transparent;
+    box-shadow: var(--card-shadow);
+  }
 }
 
 body.dark {
@@ -85,6 +106,7 @@ body.dark textarea::placeholder {
 }
 
 body.dark .post-composer textarea,
+body.dark .post-edit-box .post-edit-textarea,
 body.dark .post-details .comment-form textarea,
 body.dark .twitter-search-box input,
 body.dark .chat-input-box input,
@@ -127,9 +149,7 @@ body.dark .gif-search-panel,
 body.dark .message-popup,
 body.dark .call-popup,
 body.dark .create-group-panel,
-body.dark .group-info-panel,
-body.dark .contact-actions-menu,
-body.dark .contact-tabs {
+body.dark .group-info-panel {
   background: var(--surface-raised);
   color: var(--text-primary);
   border-color: var(--border);
@@ -210,6 +230,43 @@ body.dark .photo-modal-user,
 body.dark .photo-description,
 body.dark .post-details-actions {
   border-color: var(--border);
+}
+
+body.dark .post-composer .composer-icons button:hover,
+body.dark .post-composer .composer-icons button:focus-visible,
+body.dark .post-composer .composer-icons button[aria-expanded='true'] {
+  background: var(--surface-selected);
+}
+
+body.dark .post-edit-box {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+body.dark .post-edit-footer {
+  border-color: var(--border);
+}
+
+body.dark .post-details .comment-reply-target,
+body.dark .post-details .comment-reply-button {
+  color: #93c5fd;
+}
+
+body.dark .post-composer .emoji-picker-wrap .EmojiPickerReact,
+body.dark .post-details .photo-emoji-picker-wrap .EmojiPickerReact,
+body.dark .photo-modal .photo-emoji-picker-wrap .EmojiPickerReact {
+  --epr-bg-color: var(--surface-raised);
+  --epr-category-label-bg-color: var(--epr-bg-color);
+  --epr-category-label-text-color: var(--text-primary);
+  --epr-search-input-bg-color: var(--input-bg);
+  --epr-skin-tone-picker-menu-color: var(--surface-hover);
+  --epr-emoji-variation-picker-bg-color: var(--surface-hover);
+  --epr-hover-bg-color: var(--surface-hover);
+  --epr-emoji-hover-color: var(--surface-hover);
+  --epr-focus-bg-color: var(--surface-selected);
+  --epr-picker-border-color: var(--border);
+  --epr-preview-border-color: var(--border);
+  --epr-preview-text-color: var(--text-muted);
 }
 
 body.dark .secondary-btn,
@@ -339,17 +396,12 @@ body.dark .create-group-next-btn:disabled {
   background: #393447;
   color: #a49abf;
 }
-body.dark .group-info-header > button:first-child,
-body.dark .group-edit-icon-btn,
-body.dark .group-action-btn,
-body.dark .group-add-members-action {
+body.dark .group-info-header > button:first-child {
   background: var(--surface-hover);
   color: var(--text-primary);
 }
-body.dark .group-edit-icon-btn:hover,
-body.dark .group-action-btn:hover:not(:disabled),
-body.dark .group-add-members-action:hover {
-  background: #8774e126;
+body.dark .group-info-header > button:first-child:hover {
+  background: var(--surface-selected);
 }
 body.dark .group-action-btn-danger,
 body.dark .group-remove-member-btn { color: #ff7070; }

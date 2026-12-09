@@ -455,9 +455,11 @@ class _MainTabsScreenState extends State<MainTabsScreen>
       // Opening a chat from a push is the same as opening it normally: mark
       // the conversation read before navigation so badges stay in sync even
       // if the screen is opened while the app is resuming.
-      await PushService.markConversationReadFromNotification({
-        'conversationId': conversation.first.id.toString(),
-      });
+      if (!conversation.first.messageRequest) {
+        await PushService.markConversationReadFromNotification({
+          'conversationId': conversation.first.id.toString(),
+        });
+      }
       await PushService.cancelMessageNotification(conversation.first.id);
       chatNavigator.popUntil((route) => route.isFirst);
       BottomNavVisibilityService.hide();
@@ -808,6 +810,7 @@ class _MainTabsScreenState extends State<MainTabsScreen>
   void listenBadgeEvents() {
     socket.connect().then((_) {
       socket.listen('newMessage', handleBadgeEvent);
+      socket.listen('messageRequestResolved', handleBadgeEvent);
       socket.listen('messagesRead', handleMessagesReadEvent);
       socket.listen('newLike', handleBadgeEvent);
       socket.listen('newComment', handleBadgeEvent);
@@ -821,6 +824,7 @@ class _MainTabsScreenState extends State<MainTabsScreen>
 
   void unlistenBadgeEvents() {
     socket.unlisten('newMessage', handleBadgeEvent);
+    socket.unlisten('messageRequestResolved', handleBadgeEvent);
     socket.unlisten('messagesRead', handleMessagesReadEvent);
     socket.unlisten('newLike', handleBadgeEvent);
     socket.unlisten('newComment', handleBadgeEvent);

@@ -1,6 +1,7 @@
   const pool = require('./db');
   const express = require('express');
   const authRoutes = require('./routes/auth.routes');
+  const { pendingMessageRequests } = require('./models/messageRequest.model');
   const cors = require('cors');
   const postRoutes = require('./routes/post.routes');
   const userRoutes = require('./routes/user.routes');
@@ -909,6 +910,7 @@ async function emitCallLogMessage({
       conversationId: conversation.id,
       senderId: actorId,
       text,
+      isSystemCallEvent: true,
     });
 
     const fullMessage = await getMessageById(message.id, actorId);
@@ -917,21 +919,11 @@ async function emitCallLogMessage({
       message: fullMessage,
     };
 
-    const conversationRoom = io.sockets.adapter.rooms.get(
-      `conversation_${conversation.id}`
-    );
-
-    io.to(`conversation_${conversation.id}`).emit('newMessage', payload);
-
-    [callerId, receiverId].forEach((userId) => {
-      const userRoom = io.sockets.adapter.rooms.get(`user_${userId}`);
-      if (!userRoom) return;
-
-      userRoom.forEach((socketId) => {
-        if (conversationRoom && conversationRoom.has(socketId)) return;
-        io.to(socketId).emit('newMessage', payload);
-      });
-    });
+    await Promise.all([...new Set([callerId, receiverId])].map(async (userId) => {
+      if (!(await pendingMessageRequests(userId, conversation.id)).length) {
+        io.to(`user_${userId}`).emit('newMessage', payload);
+      }
+    }));
   } catch (error) {
     console.error('CALL LOG MESSAGE ERROR:', error.message);
   }

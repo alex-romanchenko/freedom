@@ -289,6 +289,52 @@ class ChatService {
     return data.map((item) => ConversationModel.fromJson(item)).toList();
   }
 
+  Future<bool> getMessageRequest(
+    int conversationId, {
+    bool allowLegacy = false,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+    final response = await appHttpClient.get(
+      Uri.parse(ApiConfig.api('/messages/$conversationId/request')),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    // Established chats can still load history from servers without this route.
+    if (allowLegacy && response.statusCode == 404) return false;
+    if (response.statusCode != 200) {
+      await _throwForStatus(
+        response.statusCode,
+        fallback: 'Cannot load message request',
+        body: response.body,
+      );
+    }
+    final data = jsonDecode(response.body);
+    if (data is! Map || data['pending'] is! bool) {
+      throw const FormatException('Invalid message request status');
+    }
+    return data['pending'] as bool;
+  }
+
+  Future<void> resolveMessageRequest(int conversationId, String action) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+    final response = await appHttpClient.post(
+      Uri.parse(ApiConfig.api('/messages/$conversationId/request')),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'action': action}),
+    );
+    if (response.statusCode != 200) {
+      await _throwForStatus(
+        response.statusCode,
+        fallback: 'Cannot update message request',
+        body: response.body,
+      );
+    }
+  }
+
   Future<List<MessageModel>> getMessages(
     int conversationId, {
     DateTime? before,

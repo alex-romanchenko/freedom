@@ -167,6 +167,7 @@ function CreatePostForm({ onPostCreated, language }) {
 
           <button
             type="button"
+            aria-expanded={showEmojiPicker}
             onClick={(e) => {
               e.stopPropagation();
               setShowEmojiPicker((prev) => !prev);
@@ -200,6 +201,7 @@ function CreatePostForm({ onPostCreated, language }) {
           onClick={(e) => e.stopPropagation()}
         >
           <EmojiPicker
+            theme="auto"
             onEmojiClick={(emojiData) => {
               setText((prev) => prev + emojiData.emoji);
             }}

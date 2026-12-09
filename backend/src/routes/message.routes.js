@@ -8,6 +8,8 @@ const {
   sendGroupMessage,
   getConversations, 
   getMessages,
+  getMessageRequest,
+  updateMessageRequest,
   getImages,
   getAttachments,
   getNotificationSettings,
@@ -25,6 +27,19 @@ const {
 } = require('../controllers/message.controller');
 
 const router = express.Router();
+const asyncRequest = (handler) => async (req, res) => {
+  if (!/^\d+$/.test(req.params.conversationId) || Number(req.params.conversationId) > 2147483647) {
+    return res.sendStatus(400);
+  }
+  try {
+    return await handler(req, res);
+  } catch (error) {
+    console.error('Message request error:', error);
+    return res.sendStatus(500);
+  }
+};
+router.get('/:conversationId/request', authMiddleware, asyncRequest(getMessageRequest));
+router.post('/:conversationId/request', authMiddleware, asyncRequest(updateMessageRequest));
 router.post(
   '/audio/:userId',
   authMiddleware,

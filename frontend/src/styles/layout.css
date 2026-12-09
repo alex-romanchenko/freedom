@@ -1,6 +1,7 @@
 /* MAIN LAYOUT */
 
 .desktop-layout {
+  --sidebar-inline-inset: 18px;
   width: min(100%, 1960px);
   margin: 0 auto;
 
@@ -22,13 +23,21 @@
   top: 0;
 }
 
+.left-sidebar-surface {
+  display: none;
+}
+
+.left-sidebar-contents {
+  display: contents;
+}
+
 .logo {
   font-size: 30px;
   margin-bottom: 30px;
 }
 
 .right-sidebar {
-  padding: 26px 18px;
+  padding: 26px var(--sidebar-inline-inset);
   height: fit-content;
   position: sticky;
   top: 0;
@@ -57,4 +66,69 @@
 
 .desktop-layout.chat-mode .logo {
   display: none;
+}
+
+@media (min-width: 1025px), (min-width: 769px) and (orientation: landscape) {
+  .desktop-layout .left-sidebar {
+    top: 24px;
+    margin: 26px 4px 0;
+    box-sizing: border-box;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 20px;
+    background: var(--surface-raised, #fff);
+  }
+
+  .desktop-layout:not(.chat-mode) .left-sidebar {
+    padding-block: 22px 16px;
+  }
+
+  .desktop-layout .left-sidebar .logo {
+    margin-top: 0;
+  }
+
+  .desktop-layout.chat-mode .left-sidebar {
+    padding-block: 16px;
+  }
+}
+
+@media (min-width: 1025px) {
+  .desktop-layout.chat-mode {
+    grid-template-columns: calc(78px + var(--sidebar-inline-inset)) minmax(0, 1fr) 0px;
+  }
+
+  .desktop-layout .left-sidebar {
+    margin-inline-start: var(--sidebar-inline-inset);
+    isolation: isolate;
+    z-index: 2;
+    overflow: visible;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .left-sidebar-surface {
+    display: block;
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    pointer-events: none;
+    transform-origin: left center;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 20px;
+    background: var(--surface-raised);
+  }
+
+  .left-sidebar-contents {
+    display: block;
+    width: 100%;
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+  }
+
+  .desktop-layout.chat-mode .left-sidebar-contents {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
 }

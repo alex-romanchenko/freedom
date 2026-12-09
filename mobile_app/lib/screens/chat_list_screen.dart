@@ -238,6 +238,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     socket.listen('groupAdded', handleGroupChanged);
     socket.listen('groupRemoved', handleGroupChanged);
     socket.listen('newMessage', handleConversationChanged);
+    socket.listen('messageRequestResolved', handleConversationChanged);
     socket.listen('messagesRead', handleConversationChanged);
     socket.listen('messagesDelivered', handleConversationChanged);
     socket.listen('reactionNotification', handleConversationChanged);
@@ -678,6 +679,7 @@ class _ChatListScreenState extends State<ChatListScreen>
         };
       }
     }
+    if (conversation.messageRequest) return context.tr('message_request');
     final rawText = conversation.lastMessageText?.trim() ?? '';
     final text = visibleMessageBody(rawText);
     final memberEvent = GroupMemberAddedEvent.tryParse(text);
@@ -1688,6 +1690,7 @@ class _ChatListScreenState extends State<ChatListScreen>
     socket.unlisten('groupAdded', handleGroupChanged);
     socket.unlisten('groupRemoved', handleGroupChanged);
     socket.unlisten('newMessage', handleConversationChanged);
+    socket.unlisten('messageRequestResolved', handleConversationChanged);
     socket.unlisten('messagesRead', handleConversationChanged);
     socket.unlisten('messagesDelivered', handleConversationChanged);
     socket.unlisten('reactionNotification', handleConversationChanged);

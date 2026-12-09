@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getFileUrl } from '../../api/fileUrl';
 
 function StaticGif({ src }) {
@@ -17,6 +17,26 @@ function StaticGif({ src }) {
   </span>;
 }
 
+function DeferredMediaPreview({ src, gif }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setVisible(true);
+      }
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return <span ref={ref} className="chat-deferred-preview">
+    {visible && (gif ? <StaticGif src={src} /> : <video src={src} muted playsInline preload="metadata" />)}
+  </span>;
+}
+
 export default function ChatMediaPreview({ conversation }) {
   const items = conversation.last_message_media_previews?.length
     ? conversation.last_message_media_previews.slice(-3)
@@ -26,8 +46,9 @@ export default function ChatMediaPreview({ conversation }) {
     const src = getFileUrl(item.path);
     const gif = item.type === 'gif' || /\.gif(?:\?|$)/i.test(item.path);
     return <span key={`${item.path}-${index}`} className="chat-media-thumbnail">
-      {gif ? <StaticGif src={src} /> : item.type === 'video'
-        ? <video src={src} muted playsInline preload="metadata" /> : <img src={src} alt="" loading="lazy" />}
+      {gif || item.type === 'video'
+        ? <DeferredMediaPreview src={src} gif={gif} />
+        : <img src={src} alt="" loading="lazy" decoding="async" />}
       {gif && <small>GIF</small>}{item.type === 'video' && <small>▶</small>}
     </span>;
   })}</span>;

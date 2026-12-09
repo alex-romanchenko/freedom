@@ -381,7 +381,7 @@ useEffect(() => {
                 className="photo-emoji-picker-wrap"
                 onClick={(e) => e.stopPropagation()}
                 >
-                <EmojiPicker onEmojiClick={handleEmojiSelect} />
+                <EmojiPicker theme="auto" onEmojiClick={handleEmojiSelect} />
                 </div>
                 )}
                 </div>

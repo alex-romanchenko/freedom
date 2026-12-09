@@ -64,6 +64,7 @@ async function createMessage({
   mediaSha256,
   videoAspectRatio,
   mediaBatchId,
+  isSystemCallEvent = false,
 }) {
   const result = await pool.query(
     `INSERT INTO messages (
@@ -81,9 +82,10 @@ async function createMessage({
        media_sha256,
        video_aspect_ratio,
        media_batch_id,
+       is_system_call_event,
        status
      )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'sent')
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'sent')
     RETURNING
       id,
       conversation_id,
@@ -119,6 +121,7 @@ async function createMessage({
         ? videoAspectRatio
         : null,
       mediaBatchId || null,
+      isSystemCallEvent,
     ]
   );
 
@@ -163,9 +166,14 @@ async function getConversationImages(conversationId, userId) {
       -- GIFs are chat reactions/animations, not gallery photos.
       AND LOWER(image) NOT LIKE '%.gif'
       AND is_deleted = false
+      AND NOT EXISTS (
+        SELECT 1 FROM conversations c JOIN message_request_pairs r
+          ON r.user_low = c.user_one_id AND r.user_high = c.user_two_id
+        WHERE c.id = $1 AND r.pending_recipient_id = $2
+      )
     ORDER BY created_at ASC, id ASC
     `,
-    [conversationId]
+    [conversationId, userId]
   );
 
   return result.rows;
@@ -196,6 +204,11 @@ async function getConversationAttachments(conversationId, userId) {
           ON conversation_members.conversation_id = conversations.id
           AND conversation_members.user_id = $2
         WHERE conversations.id = $1
+          AND NOT EXISTS (
+            SELECT 1 FROM message_request_pairs r
+            WHERE r.user_low = conversations.user_one_id AND r.user_high = conversations.user_two_id
+              AND r.pending_recipient_id = $2
+          )
           AND (
             (conversations.is_group = false AND (
               conversations.user_one_id = $2 OR conversations.user_two_id = $2
@@ -483,7 +496,11 @@ async function getUserConversations(userId) {
   await findOrCreateConversation(userId, userId);
 
   const result = await pool.query(`
-    SELECT *
+    SELECT all_conversations.*, EXISTS (
+      SELECT 1 FROM conversations c JOIN message_request_pairs r
+        ON r.user_low = c.user_one_id AND r.user_high = c.user_two_id
+      WHERE c.id = all_conversations.id AND r.pending_recipient_id = $1
+    ) AS message_request
     FROM (
       SELECT 
         conversations.id,
@@ -603,6 +620,9 @@ async function getUserConversations(userId) {
         )
 
       WHERE conversations.is_group = false
+        AND NOT (last_message.id IS NULL AND EXISTS (
+          SELECT 1 FROM user_blocks b WHERE b.blocker_id = $1 AND b.blocked_id = users.id
+        ))
         AND (
           conversations.user_one_id = $1 
           OR conversations.user_two_id = $1
@@ -843,7 +863,7 @@ async function getMessagesByConversation(
   currentUserId = null,
   after = null
 ) {
-  const params = [conversationId];
+  const params = [conversationId, currentUserId];
   let dateCondition = '';
   let innerOrder = 'DESC';
 
@@ -879,11 +899,29 @@ async function getMessagesByConversation(
         messages.file,
         messages.file_name,
         messages.file_mime,
-        messages.file_size
+        messages.file_size,
+        (
+          messages.sender_id <> $2
+          AND (reads.last_read_at IS NULL OR messages.created_at > reads.last_read_at)
+        ) AS is_unread
       FROM messages
       JOIN users ON messages.sender_id = users.id
+      JOIN conversations c ON c.id = messages.conversation_id
+      LEFT JOIN conversation_reads reads
+        ON reads.conversation_id = c.id AND reads.user_id = $2
       WHERE messages.conversation_id = $1
         AND messages.is_deleted = false
+        AND (
+          (NOT c.is_group AND $2 IN (c.user_one_id, c.user_two_id))
+          OR (c.is_group AND EXISTS (
+            SELECT 1 FROM conversation_members cm WHERE cm.conversation_id = c.id AND cm.user_id = $2
+          ))
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM message_request_pairs r
+          WHERE r.user_low = c.user_one_id AND r.user_high = c.user_two_id
+            AND r.pending_recipient_id = $2
+        )
         ${dateCondition}
       ORDER BY messages.created_at ${innerOrder}
       LIMIT $${params.length}
@@ -934,6 +972,11 @@ async function searchMessages(userId, query, limit = 20, offset = 0, conversatio
       AND conversation_members.user_id = $1
     WHERE messages.is_deleted = false
       AND messages.text ILIKE $2
+      AND NOT EXISTS (
+        SELECT 1 FROM message_request_pairs r
+        WHERE r.user_low = conversations.user_one_id AND r.user_high = conversations.user_two_id
+          AND r.pending_recipient_id = $1
+      )
       AND ($5::integer IS NULL OR messages.conversation_id = $5)
       AND (
         (
@@ -1037,6 +1080,11 @@ async function getForwardableMessageById(messageId, userId) {
       AND conversation_members.user_id = $2
     WHERE messages.id = $1
       AND messages.is_deleted = false
+      AND NOT EXISTS (
+        SELECT 1 FROM message_request_pairs r
+        WHERE r.user_low = conversations.user_one_id AND r.user_high = conversations.user_two_id
+          AND r.pending_recipient_id = $2
+      )
       AND (
         (
           conversations.is_group = false

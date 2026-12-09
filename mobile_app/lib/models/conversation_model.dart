@@ -34,6 +34,7 @@ class ConversationModel {
   final int mentionUnreadCount;
   final Map<String, dynamic>? reactionPreview;
   final String? type;
+  final bool messageRequest;
 
   bool get isGroup => type == 'group';
   bool get isSaved => type == 'saved';
@@ -60,6 +61,7 @@ class ConversationModel {
     this.mentionUnreadCount = 0,
     this.reactionPreview,
     this.type,
+    this.messageRequest = false,
   });
 
   factory ConversationModel.fromJson(Map<String, dynamic> json) {
@@ -107,6 +109,7 @@ class ConversationModel {
           ? Map<String, dynamic>.from(json['reaction_preview'] as Map)
           : null,
       type: json['type'],
+      messageRequest: json['message_request'] == true,
     );
   }
 }

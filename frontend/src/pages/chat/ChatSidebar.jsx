@@ -12,6 +12,14 @@ import { getReplyMessagePreview } from '../../utils/replyMessage';
 import { t } from '../../utils/i18n';
 import { IoArrowBack, IoArrowRedoOutline, IoBookmarkOutline, IoCallOutline, IoChatbubbleEllipses, IoVideocamOutline, IoMusicalNotesOutline, IoMicOutline, IoDocumentOutline } from 'react-icons/io5';
 
+const CHAT_PAGE_SIZE = 24;
+const chatTimeFormatter = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+
+function formatChatTime(timestamp) {
+  const time = Date.parse(timestamp);
+  return Number.isFinite(time) ? chatTimeFormatter.format(time) : '';
+}
+
 function parseCallEvent(text = '') {
   if (!text.startsWith('CALL_EVENT|')) return null;
 
@@ -139,6 +147,22 @@ function ChatSidebar({
   const [searchState, setSearchState] = useState('');
   const [searchOffset, setSearchOffset] = useState(0);
   const [hasMoreSearch, setHasMoreSearch] = useState(false);
+  const [visibleChatCount, setVisibleChatCount] = useState(CHAT_PAGE_SIZE);
+  const listRef = useRef(null);
+  const moreChatsRef = useRef(null);
+  const showMoreChats = !query.trim() && visibleChatCount < conversations.length;
+
+  useEffect(() => {
+    if (!showMoreChats || !listRef.current || !moreChatsRef.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setVisibleChatCount((count) => count + CHAT_PAGE_SIZE);
+      }
+    }, { root: listRef.current, rootMargin: '160px' });
+    observer.observe(moreChatsRef.current);
+    return () => observer.disconnect();
+  }, [showMoreChats, visibleChatCount, showCreateGroup, showNewMessage]);
   useEffect(() => {
     let active = true;
     setResults([]);
@@ -166,6 +190,13 @@ function ChatSidebar({
   };
 
   const handleSelectFriend = async (friend) => {
+    const existing = conversations.find((item) => String(item.user_id) === String(friend.id));
+    if (existing) {
+      setShowNewMessage(false);
+      await openConversation(existing);
+      return;
+    }
+
     const result = await createConversationApi(friend.id);
     const conversation = {
       ...result.conversation,
@@ -188,6 +219,7 @@ function ChatSidebar({
   };
 
   const openConversation = async (conversation) => {
+    if (String(selectedConv?.id) === String(conversation.id)) return;
     setSelectedUserId?.(null);
     setSelectedConv(conversation);
     setTypingUserId(null);
@@ -275,7 +307,7 @@ function ChatSidebar({
           <input className="chat-list-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('search', language)} />
           {query && <button type="button" className="chat-search-clear" aria-label={language === 'uk' ? 'Скасувати пошук' : 'Clear search'} onClick={() => setQuery('')}>×</button>}
         </div>
-        <div className="chat-sidebar-list custom-scroll">
+        <div ref={listRef} className="chat-sidebar-list custom-scroll">
         {query.trim() && <div className="chat-search-results">
           {searchState === 'loading' && <p>{t('loading', language)}</p>}
           {searchState === 'error' && <p>{language === 'uk' ? 'Не вдалося виконати пошук' : 'Search failed'}</p>}
@@ -299,7 +331,7 @@ function ChatSidebar({
           <p className="username">No conversations yet</p>
         )}
 
-        {!query.trim() && conversations.map((c) => {
+        {!query.trim() && conversations.slice(0, visibleChatCount).map((c) => {
           const isSaved = c.type === 'saved' || c.is_saved === true;
           const displayName = isSaved
             ? t('saved_messages', language)
@@ -331,6 +363,8 @@ function ChatSidebar({
                   className="chat-avatar"
                   src={getFileUrl(c.avatar)}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                 />
               ) : (
                 <div
@@ -356,7 +390,7 @@ function ChatSidebar({
                 </div>
 
                 <span className="chat-badge-stack">
-                  {c.last_message_created_at && <small className="chat-last-time">{new Date(c.last_message_created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>}
+                  {c.last_message_created_at && <small className="chat-last-time">{formatChatTime(c.last_message_created_at)}</small>}
                   {String(c.last_message_sender_id) === String(currentUser.id) && <MessageStatus status={c.last_message_status} />}
                   {Number(c.mention_unread_count) > 0 && (
                     <span className="mention-badge">@</span>
@@ -395,13 +429,18 @@ function ChatSidebar({
 
                 return <div className="chat-preview">{getReplyMessagePreview(c.last_message_text)}</div>;
               })()}
-              {!reactionText && !c.last_message_text && <div className="chat-preview">{c.last_message_file_name || (c.last_message_audio ? t('audio', language) : c.last_message_video ? t('video', language) : c.last_message_image ? (/\.gif(?:\?|$)/i.test(c.last_message_image) ? 'GIF' : t('photo', language)) : '')}</div>}
+              {!reactionText && !c.last_message_text && <div className="chat-preview">{c.message_request ? t('message_request', language) : c.last_message_file_name || (c.last_message_audio ? t('audio', language) : c.last_message_video ? t('video', language) : c.last_message_image ? (/\.gif(?:\?|$)/i.test(c.last_message_image) ? 'GIF' : t('photo', language)) : '')}</div>}
               </div>
             </div>
 
             </div>
           );
         })}
+        {showMoreChats && <div ref={moreChatsRef} className="chat-list-load-more">
+          <button type="button" className="secondary-btn" onClick={() => setVisibleChatCount((count) => count + CHAT_PAGE_SIZE)}>
+            {t('chats_load_more', language)}
+          </button>
+        </div>}
         </div>
       </div>
 

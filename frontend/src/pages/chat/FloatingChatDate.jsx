@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatChatDate } from '../../utils/chatDates';
+import { formatChatDate, messageDayKey } from '../../utils/chatDates';
 
 export default function FloatingChatDate({ containerRef, conversationId, language }) {
   const [date, setDate] = useState('');
@@ -8,12 +8,13 @@ export default function FloatingChatDate({ containerRef, conversationId, languag
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    const items = container.getElementsByClassName('message-list-item');
     let frame;
     let timer;
+    let lastDay;
     setVisible(false);
     const update = () => {
       frame = null;
-      const items = container.querySelectorAll('.message-list-item[data-message-date]');
       const top = container.getBoundingClientRect().top + 12;
       // Find the first message intersecting the top of the viewport.
       let left = 0;
@@ -27,7 +28,12 @@ export default function FloatingChatDate({ containerRef, conversationId, languag
         } else left = middle + 1;
       }
       if (index === -1) return;
-      setDate(items[index].dataset.messageDate);
+      const messageDate = items[index].dataset.messageDate;
+      const day = messageDayKey(messageDate);
+      if (day !== lastDay) {
+        lastDay = day;
+        setDate(formatChatDate(messageDate, language));
+      }
       setVisible(true);
       clearTimeout(timer);
       timer = setTimeout(() => setVisible(false), 850);
@@ -41,9 +47,9 @@ export default function FloatingChatDate({ containerRef, conversationId, languag
       if (frame != null) cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [containerRef, conversationId]);
+  }, [containerRef, conversationId, language]);
 
   return <div className={`chat-floating-date ${visible ? 'visible' : ''}`} aria-hidden="true">
-    <span className="chat-date-badge">{formatChatDate(date, language)}</span>
+    <span className="chat-date-badge">{date}</span>
   </div>;
 }

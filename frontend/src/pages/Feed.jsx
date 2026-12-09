@@ -12,7 +12,7 @@ import { t } from '../utils/i18n';
 
 const LIMIT = 20;
 
-function Feed({ onOpenUser, onPostClick, language }) {
+function Feed({ onOpenUser, onPostClick, language, currentUserId }) {
   const [activeTab, setActiveTab] = useState('following');
   const [posts, setPosts] = useState([]);
   const [offset, setOffset] = useState(0);
@@ -102,6 +102,7 @@ function Feed({ onOpenUser, onPostClick, language }) {
         onUserClick={onOpenUser}
         onPostClick={onPostClick}
         canManage={activeTab === 'my'}
+        canReport={activeTab === 'following' && String(post.user_id) !== String(currentUserId)}
         language={language}
         onPostChanged={() => fetchPosts(true)}
       />

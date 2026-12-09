@@ -5,7 +5,6 @@ import {
   unfollowUserApi,
   getFriendsApi,
   getUserFriendsApi,
-  getIncomingRequestsApi,
   markRequestsSeenApi,
   ignoreFollowRequestApi,
 } from '../api/followApi';
@@ -13,7 +12,7 @@ import { getFileUrl } from '../api/fileUrl';
 import { t } from '../utils/i18n';
 import { getIdentityColors } from '../utils/identityColors';
 
-function Friends({ username, onOpenChat, onOpenUser, onRequestsSeen, requestSignal, language }) {
+function Friends({ username, onOpenUser, incomingRequests, unseenRequestsCount, onIncomingRequestsChange, refreshIncomingRequests, language }) {
   const [activeTab, setActiveTab] = useState('friends');
   const [query, setQuery] = useState('');
   const [friends, setFriends] = useState([]);
@@ -24,7 +23,6 @@ function Friends({ username, onOpenChat, onOpenUser, onRequestsSeen, requestSign
   const [searchResults, setSearchResults] = useState([]);
   const [searchStatus, setSearchStatus] = useState('');
   const searchRequestRef = useRef(0);
-  const [incomingRequests, setIncomingRequests] = useState([]);
 
   const loadFriends = async () => {
     const requestId = ++friendsRequestRef.current;
@@ -47,11 +45,6 @@ function Friends({ username, onOpenChat, onOpenUser, onRequestsSeen, requestSign
   const mutualFriends = friends.filter(user => ownFriendIds.has(String(user.id)));
   const listedFriends = activeTab === 'mutual' ? mutualFriends : friends;
 
-  const loadIncomingRequests = async () => {
-    const data = await getIncomingRequestsApi();
-    setIncomingRequests(data);
-  };
-
   
 
 useEffect(() => {
@@ -66,37 +59,18 @@ useEffect(() => {
   return () => { friendsRequestRef.current += 1; };
 }, [username]);
 
-useEffect(() => {
-  if (!username) {
-    loadIncomingRequests();
-  }
-}, [username]);
-  
   useEffect(() => {
-  if (requestSignal > 0) {
-    loadIncomingRequests();
-  }
-}, [requestSignal]);
-
-  const requestsBadgeCount = incomingRequests.filter(
-    (request) => request.seen_by_following === false
-  ).length;
-
-  const openRequestsTab = async () => {
-    setActiveTab('requests');
-
-    if (requestsBadgeCount > 0) {
-      await markRequestsSeenApi();
-
-      setIncomingRequests((prev) =>
-        prev.map((user) => ({
-          ...user,
-          seen_by_following: true,
-        }))
-      );
-      onRequestsSeen && onRequestsSeen();
-    }
-  };
+    if (username || activeTab !== 'requests') return;
+    const unseenIds = new Set(incomingRequests.filter((request) => !request.seen_by_following).map((request) => request.id));
+    if (!unseenIds.size) return;
+    markRequestsSeenApi()
+      .then(() => {
+        onIncomingRequestsChange((prev) =>
+          prev.map((user) => unseenIds.has(user.id) ? { ...user, seen_by_following: true } : user)
+        );
+      })
+      .catch((error) => console.error('Mark friend requests seen failed:', error));
+  }, [username, activeTab, incomingRequests, onIncomingRequestsChange]);
 
   const searchUsers = async () => {
     if (!query.trim()) return;
@@ -124,12 +98,12 @@ useEffect(() => {
       )
     );
 
-    setIncomingRequests((prev) =>
+    onIncomingRequestsChange((prev) =>
       prev.filter((u) => u.id !== user.id)
     );
 
     loadFriends();
-    loadIncomingRequests();
+    void refreshIncomingRequests();
   };
 
   const removeFriend = async (userId) => {
@@ -144,13 +118,14 @@ useEffect(() => {
       )
     );
 
-    loadIncomingRequests();
+    void refreshIncomingRequests();
   };
 
   const ignoreRequest = async (userId) => {
     await ignoreFollowRequestApi(userId);
 
-    setIncomingRequests((prev) => prev.filter((u) => u.id !== userId));
+    onIncomingRequestsChange((prev) => prev.filter((u) => u.id !== userId));
+    void refreshIncomingRequests();
   };
 
   const renderAvatar = (user) => {
@@ -237,12 +212,12 @@ useEffect(() => {
 
         {!username && <button
           className={activeTab === 'requests' ? 'active' : ''}
-          onClick={openRequestsTab}
+          onClick={() => setActiveTab('requests')}
         >
           {t('friends_requests_tab', language)}
-          {requestsBadgeCount > 0 && (
-            <span className="friend-request-badge">
-              {requestsBadgeCount}
+          {incomingRequests.length > 0 && (
+            <span className={unseenRequestsCount > 0 ? 'friend-request-badge is-unseen' : 'friend-request-badge'}>
+              {unseenRequestsCount || incomingRequests.length}
             </span>
           )}
         </button>}
@@ -254,7 +229,6 @@ useEffect(() => {
       {(activeTab === 'friends' || (username && activeTab === 'mutual')) && (
         <>
           {!username && <>
-          <h3>{t('find_new_friends', language)}</h3>
 
           <div className="friends-search">
             <input
@@ -287,12 +261,11 @@ useEffect(() => {
             {searchResults.map((user) => renderUserCard(user))}
           </div>
 
-          <hr />
           </>}
 
-          <h3>{username
-            ? activeTab === 'mutual' ? t('mutual_friends', language) : t('friends_of_user', language).replace('{username}', username)
-            : t('your_friends', language)}</h3>
+          {username && <h3>{activeTab === 'mutual'
+            ? t('mutual_friends', language)
+            : t('friends_of_user', language).replace('{username}', username)}</h3>}
 
           <div className="friends-list">
             {friendsStatus === 'loading' && <p className="username">{t('loading', language)}</p>}

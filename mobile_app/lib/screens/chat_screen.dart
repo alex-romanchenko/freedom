@@ -51,6 +51,7 @@ import '../widgets/video_message_preview.dart';
 import '../widgets/chat_image_preview.dart';
 import '../widgets/video_link_preview.dart';
 import '../widgets/report_content_sheet.dart';
+import '../widgets/message_request_view.dart';
 import 'image_view_screen.dart';
 import 'video_view_screen.dart';
 import 'call_screen.dart';
@@ -153,6 +154,11 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
+  bool? messageRequestPending;
+  bool messageRequestBusy = false;
+  bool messageRequestFailed = false;
+  int messageRequestVersion = 0;
+
   final textController = MentionTextEditingController();
   final textFocusNode = FocusNode();
   final recorder = AudioRecorder();
@@ -438,10 +444,85 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
     scrollController.addListener(handleMessageScroll);
     loadCurrentUser();
-    loadMessages();
+    if (widget.conversation.isGroup || widget.conversation.isSaved) {
+      messageRequestPending = false;
+      loadMessages();
+    } else {
+      if (widget.conversation.messageRequest) messageRequestPending = true;
+      checkMessageRequest();
+    }
     markReactionNotificationsSeen();
     listenSocketEvents();
     applyInitialSharedContent();
+  }
+
+  Future<void> checkMessageRequest() async {
+    final version = ++messageRequestVersion;
+    try {
+      final pending = await ChatService().getMessageRequest(
+        widget.conversation.id,
+        allowLegacy:
+            messageRequestPending != true &&
+            !widget.conversation.messageRequest,
+      );
+      if (!mounted || version != messageRequestVersion) return;
+      setState(() {
+        messageRequestFailed = false;
+        messageRequestPending = pending;
+        if (!pending) loadMessages();
+      });
+    } catch (_) {
+      if (mounted && version == messageRequestVersion) {
+        setState(() => messageRequestFailed = true);
+      }
+    }
+  }
+
+  Future<void> handleMessageRequestAction(String action) async {
+    if (messageRequestBusy) return;
+    if (action == 'ignore') {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      messageRequestBusy = true;
+      messageRequestFailed = false;
+    });
+    messageRequestVersion++;
+    final navigator = Navigator.of(context);
+    try {
+      await ChatService().resolveMessageRequest(widget.conversation.id, action);
+      if (!mounted) return;
+      unawaited(PushService.cancelMessageNotification(widget.conversation.id));
+      widget.onMessagesRead?.call();
+      if (action == 'block') {
+        navigator.pop();
+      } else {
+        setState(() {
+          messageRequestPending = false;
+          loadMessages();
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => messageRequestFailed = true);
+    } finally {
+      if (mounted) setState(() => messageRequestBusy = false);
+    }
+  }
+
+  void handleMessageRequestResolved(dynamic data) {
+    if (!mounted ||
+        messageRequestBusy ||
+        data is! Map ||
+        '${data['conversationId']}' != '${widget.conversation.id}') {
+      return;
+    }
+    if (data['action'] == 'block' &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop();
+    } else {
+      checkMessageRequest();
+    }
   }
 
   void applyInitialSharedContent() {
@@ -503,7 +584,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(refreshMessagesAfterResume());
+      if (messageRequestPending != false) {
+        unawaited(checkMessageRequest());
+      } else {
+        unawaited(refreshMessagesAfterResume());
+      }
       socket.connect().then((_) {
         socket.emit('joinConversation', widget.conversation.id);
       });
@@ -1045,6 +1130,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> markConversationRead() async {
+    if (messageRequestPending != false) return;
     try {
       await PushService.cancelMessageNotification(widget.conversation.id);
     } catch (e) {
@@ -1138,6 +1224,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     socket.listen('typing', handleTyping);
     socket.listen('stopTyping', handleStopTyping);
     socket.listen('newMessage', handleNewMessage);
+    socket.listen('messageRequestResolved', handleMessageRequestResolved);
     socket.listen('messageDeleted', handleMessageDeleted);
     socket.listen('messageReactionUpdated', handleMessageReactionUpdated);
     socket.listen('messagesRead', handleMessagesRead);
@@ -1215,6 +1302,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   void handleNewMessage(dynamic data) {
     if (!mounted || data is! Map) return;
     if ('${data['conversationId']}' != '${widget.conversation.id}') return;
+    if (data['messageRequest'] == true) {
+      messageRequestVersion++;
+      setState(() => messageRequestPending = true);
+      return;
+    }
     if (data['message'] is! Map) return;
 
     final message = MessageModel.fromJson(
@@ -4193,7 +4285,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
         if (!hasVisualMedia && visibleText.isNotEmpty)
           buildBodyText(visibleText),
-        if (!hasVisualMedia && message.audio == null && message.file == null && firstVideoLink(visibleText) != null)
+        if (!hasVisualMedia &&
+            message.audio == null &&
+            message.file == null &&
+            firstVideoLink(visibleText) != null)
           VideoLinkPreview(text: visibleText),
 
         if (message.image != null) ...[
@@ -6124,6 +6219,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     socket.unlisten('typing', handleTyping);
     socket.unlisten('stopTyping', handleStopTyping);
     socket.unlisten('newMessage', handleNewMessage);
+    socket.unlisten('messageRequestResolved', handleMessageRequestResolved);
     socket.unlisten('messageDeleted', handleMessageDeleted);
     socket.unlisten('messageReactionUpdated', handleMessageReactionUpdated);
     socket.unlisten('messagesRead', handleMessagesRead);
@@ -6148,6 +6244,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         : widget.conversation.displayName ??
               widget.conversation.username ??
               'Chat';
+    if (messageRequestPending != false) {
+      return Scaffold(
+        appBar: AppBar(title: Text(title), leading: const BackButton()),
+        body: messageRequestPending == true
+            ? MessageRequestView(
+                name: title,
+                busy: messageRequestBusy,
+                failed: messageRequestFailed,
+                onAction: handleMessageRequestAction,
+              )
+            : Center(
+                child: messageRequestFailed
+                    ? TextButton(
+                        onPressed: checkMessageRequest,
+                        child: Text(context.tr('message_request_error')),
+                      )
+                    : const CircularProgressIndicator(),
+              ),
+      );
+    }
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     final estimatedInputHeight =
         (showEmojiPicker || gifSearchExpanded

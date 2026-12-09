@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import api from './api/api';
 import socket from './socket';
 
@@ -73,6 +73,59 @@ function App() {
 const [page, setPageState] = useState(() =>
   getPageFromPath(window.location.pathname)
 );
+const compactSidebar = page === 'chat';
+const sidebarRef = useRef(null);
+const sidebarSurfaceRef = useRef(null);
+const mainContentRef = useRef(null);
+const layoutBoundsRef = useRef(null);
+
+useLayoutEffect(() => {
+  const sidebar = sidebarRef.current;
+  const surface = sidebarSurfaceRef.current;
+  const main = mainContentRef.current;
+  if (!isAuth || !sidebar || !surface || !main) {
+    layoutBoundsRef.current = null;
+    return;
+  }
+
+  const measure = () => ({
+    sidebar: sidebar.getBoundingClientRect(),
+    mainLeft: main.getBoundingClientRect().left,
+  });
+  const next = measure();
+  const previous = layoutBoundsRef.current;
+  layoutBoundsRef.current = next;
+  const animations = [];
+  if (previous?.sidebar.width && next.sidebar.width && previous.mainLeft !== next.mainLeft &&
+      window.matchMedia('(min-width: 1025px) and (prefers-reduced-motion: no-preference)').matches) {
+    const mainOffset = previous.mainLeft - next.mainLeft;
+    const timing = { duration: 220, easing: 'cubic-bezier(0.2, 0.7, 0.25, 1)' };
+
+    // The sidebar scales from its fixed left edge as the main column moves with its right edge.
+    animations.push(surface.animate([
+      { transform: `scaleX(${previous.sidebar.width / next.sidebar.width})` },
+      { transform: 'scaleX(1)' },
+    ], timing));
+    animations.push(main.animate([
+      { transform: `translateX(${mainOffset}px)`, clipPath: `inset(0 ${Math.max(0, mainOffset)}px 0 0)` },
+      { transform: 'translateX(0px)', clipPath: 'inset(0 0 0 0)' },
+    ], timing));
+  }
+
+  const observer = new ResizeObserver(() => {
+    // offsetLeft is independent of the main column's animated transform.
+    layoutBoundsRef.current = {
+      sidebar: sidebar.getBoundingClientRect(),
+      mainLeft: next.mainLeft + main.offsetLeft - initialMainOffset,
+    };
+  });
+  const initialMainOffset = main.offsetLeft;
+  observer.observe(sidebar);
+  return () => {
+    observer.disconnect();
+    animations.forEach((animation) => animation.cancel());
+  };
+}, [compactSidebar, isAuth]);
 
 const setPage = (nextPage) => {
   const paths = {
@@ -96,7 +149,6 @@ const setPage = (nextPage) => {
     navigate(nextPath);
   }
 };
-  const [friendRequestSignal, setFriendRequestSignal] = useState(0);
   const [friendPopup, setFriendPopup] = useState(null);
   const [friendAcceptedPopup, setFriendAcceptedPopup] = useState(null);
   const [commentPopup, setCommentPopup] = useState(null);
@@ -105,7 +157,9 @@ const setPage = (nextPage) => {
   const [selectedConversationId, setSelectedConversationId] = useState(null);
   const [friendsUsername, setFriendsUsername] = useState(null);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
-  const [friendRequestsCount, setFriendRequestsCount] = useState(0);
+  const [incomingFriendRequests, setIncomingFriendRequests] = useState([]);
+  const friendRequestsLoadRef = useRef(0);
+  const unseenFriendRequestsCount = incomingFriendRequests.filter((request) => !request.seen_by_following).length;
   const [notificationsCount, setNotificationsCount] = useState(0);
   const [popupMessage, setPopupMessage] = useState(null);
   const [popupPhoto, setPopupPhoto] = useState(null);
@@ -172,13 +226,11 @@ const isVerifyEmailPage = path === '/verify-email';
     }
   };
 
-  const refreshFriendRequestsCount = async () => {
+  const refreshIncomingFriendRequests = async () => {
+    const load = ++friendRequestsLoadRef.current;
     try {
       const data = await getIncomingRequestsApi();
-
-      setFriendRequestsCount(
-        data.filter((r) => r.seen_by_following === false).length
-      );
+      if (load === friendRequestsLoadRef.current) setIncomingFriendRequests(data);
     } catch (err) {
       console.error(err);
     }
@@ -250,8 +302,9 @@ useEffect(() => {
 useEffect(() => {
   if (!isAuth) return;
 
-    refreshUnreadCount();
-    refreshFriendRequestsCount();
+    // Chat loads the same list on entry and updates the unread total itself.
+    if (page !== 'chat') refreshUnreadCount();
+    refreshIncomingFriendRequests();
     refreshNotificationsCount();
 
     function handleNewMessage(data) {
@@ -267,11 +320,13 @@ useEffect(() => {
     return;
   }
 
-  if (page === 'chat') return;
+  if (page === 'chat' && !data.messageRequest) return;
 
   playNotificationSound();
 
-  if (data.group) {
+  if (data.messageRequest) {
+    setPopupMessage({ ...data.message, conversationId: data.conversationId, messageRequest: true });
+  } else if (data.group) {
     setPopupMessage({
       isGroup: true,
 
@@ -319,9 +374,8 @@ useEffect(() => {
 
       if (!currentUser || Number(currentUser.id) !== Number(data.ownerId)) return;
 
-      setFriendRequestsCount((prev) => prev + 1);
+      void refreshIncomingFriendRequests();
       setNotificationsCount((prev) => prev + 1);
-      setFriendRequestSignal((prev) => prev + 1);
 
       playNotificationSound();
       setFriendPopup(data.sender);
@@ -372,6 +426,7 @@ useEffect(() => {
 
     socket.on('newMessage', handleNewMessage);
     socket.on('messagesRead', handleMessagesRead);
+    socket.on('messageRequestResolved', handleMessagesRead);
     socket.on('newLike', handleNewLike);
     socket.on('newComment', handleNewComment);
     socket.on('newFriendRequest', handleNewFriendRequest);
@@ -383,6 +438,7 @@ useEffect(() => {
     return () => {
       socket.off('newMessage', handleNewMessage);
       socket.off('messagesRead', handleMessagesRead);
+      socket.off('messageRequestResolved', handleMessagesRead);
       socket.off('newLike', handleNewLike);
       socket.off('newComment', handleNewComment);
       socket.off('newFriendRequest', handleNewFriendRequest);
@@ -424,7 +480,8 @@ useEffect(() => {
     localStorage.removeItem('user');
 
     setUnreadMessagesCount(0);
-    setFriendRequestsCount(0);
+    friendRequestsLoadRef.current += 1;
+    setIncomingFriendRequests([]);
     setNotificationsCount(0);
     setPopupMessage(null);
     setShowLogoutConfirm(false);
@@ -505,8 +562,10 @@ if (isVerifyEmailPage) {
 
   return (
     
-    <div className={`desktop-layout ${page === 'chat' ? 'chat-mode' : ''}`}>
-      <aside className="left-sidebar">
+    <div className={`desktop-layout ${compactSidebar ? 'chat-mode' : ''}`}>
+      <aside className="left-sidebar" ref={sidebarRef}>
+        <span className="left-sidebar-surface" ref={sidebarSurfaceRef} aria-hidden="true" />
+        <div className="left-sidebar-contents">
         <h1 className="logo">Freedom</h1>
 
         {page === 'chat' && (
@@ -533,15 +592,14 @@ if (isVerifyEmailPage) {
           className={page === 'friends' ? 'sidebar-link active' : 'sidebar-link'}
           onClick={() => {
             setFriendsUsername(null);
-            setFriendRequestsCount(0);
             setActivePost(null);
             setPage('friends');
           }}
         >
           {page === 'friends' ? <IoPeople /> : <IoPeopleOutline />}
           <span>{t('friends', language)}</span>
-          {friendRequestsCount > 0 && (
-            <span className="nav-badge">{friendRequestsCount}</span>
+          {unseenFriendRequestsCount > 0 && (
+            <span className="nav-badge">{unseenFriendRequestsCount}</span>
           )}
         </button>
 
@@ -607,9 +665,10 @@ if (isVerifyEmailPage) {
           <IoLogOutOutline />
           <span>{t('logout', language)}</span>
         </button>
+        </div>
       </aside>
           
-      <main className="main-content">
+      <main className="main-content" ref={mainContentRef}>
         {activePost && (
           <PostDetails
             post={activePost}
@@ -627,6 +686,7 @@ if (isVerifyEmailPage) {
         {!activePost && page === 'feed' && (
           <Feed
             language={language}
+            currentUserId={currentUser?.id}
             onOpenUser={(username) => {
               setViewUsername(username);
               setPage('userProfile');
@@ -639,16 +699,14 @@ if (isVerifyEmailPage) {
         <Friends
           language={language}
           username={friendsUsername}
-          onOpenChat={(userId) => {
-            setSelectedUserId(userId);
-            setPage('chat');
-          }}
           onOpenUser={(username) => {
             setViewUsername(username);
             setPage('userProfile');
           }}
-          onRequestsSeen={() => setFriendRequestsCount(0)}
-          requestSignal={friendRequestSignal}
+          incomingRequests={incomingFriendRequests}
+          unseenRequestsCount={unseenFriendRequestsCount}
+          onIncomingRequestsChange={setIncomingFriendRequests}
+          refreshIncomingRequests={refreshIncomingFriendRequests}
         />
         )}
 
@@ -819,13 +877,14 @@ if (isVerifyEmailPage) {
                 subtitle: `@${popupMessage.username}`,
               }
         }
-        text={popupMessage.text}
+        text={popupMessage.messageRequest ? t('message_request_notification', language) : popupMessage.text}
         onClose={() => setPopupMessage(null)}
         onClick={() => {
           setActivePost(null);
           setPage('chat');
 
-          if (popupMessage.isGroup) {
+          if (popupMessage.isGroup || popupMessage.messageRequest) {
+            setSelectedUserId(null);
             setSelectedConversationId(popupMessage.conversationId);
           } else {
             setSelectedUserId(popupMessage.sender_id);

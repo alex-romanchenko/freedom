@@ -19,6 +19,7 @@ import {
 import api from '../../api/api';
 import { getFileUrl } from '../../api/fileUrl';
 import { getIdentityColors } from '../../utils/identityColors';
+import { t } from '../../utils/i18n';
 import AudioMessagePlayer from './AudioMessagePlayer';
 import ChatMediaGallery from './ChatMediaGallery';
 
@@ -57,10 +58,6 @@ function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStar
   }, [menuOpen]);
 
   useEffect(() => {
-    setMenuOpen(false);
-  }, [conversation.id]);
-
-  useEffect(() => {
     let active = true;
     Promise.all([
       api.get(`/messages/${conversation.id}/attachments`),
@@ -87,7 +84,7 @@ function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStar
     try {
       const response = await api.patch(`/messages/${conversation.id}/notifications`, { muted: next });
       setMuted(Boolean(response.data?.muted));
-    } catch (_) {
+    } catch {
       setMuted(!next);
     }
   };
@@ -111,9 +108,9 @@ function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStar
 
   return <aside className="contact-info-panel">
     <div className="contact-info-topbar">
-      <button onClick={() => onClose(false)}><IoClose /></button>
+      <button type="button" aria-label={t('close', language)} onClick={() => onClose(false)}><IoClose /></button>
       {<div className="contact-menu-wrap" ref={menuRef}>
-        <button aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}><IoEllipsisVertical /></button>
+        <button type="button" aria-label={t('contact_options', language)} aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}><IoEllipsisVertical /></button>
         {menuOpen && <div className="contact-actions-menu">
           {!isSaved && <><button onClick={() => {
             setMenuOpen(false);
@@ -138,8 +135,8 @@ function ContactInfoPanel({ conversation, onlineUsers, language, onClose, onStar
       <button onClick={() => onStartCall(false)}><IoCallOutline /><span>{labels.audio}</span></button>
       <button onClick={() => onStartCall(true)}><IoVideocamOutline /><span>{labels.video}</span></button>
     </div>}
-    <div className="contact-tabs">{tabs.map(([id, label]) => <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>)}</div>
-    <div className={`contact-attachments ${tab === 'media' ? 'grid' : ''}`}>
+    <div className="contact-tabs">{tabs.map(([id, label]) => <button type="button" key={id} className={tab === id ? 'active' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
+    <div className={`contact-attachments ${tab === 'media' && media.length > 0 ? 'grid' : ''}`}>
       {media.length === 0 ? <p>{labels.empty}</p> : media.map((item) => {
         const url = getFileUrl(item.image || item.video || item.file || item.audio);
         if (tab === 'media') return <button key={item.id} type="button" className="contact-media-item" onClick={() => setGalleryIndex(galleryMedia.findIndex((entry) => entry.path === (item.image || item.video)))}>{item.video ? <video src={url} muted preload="metadata" playsInline /> : <img src={url} alt="" />}{item.video && <IoVideocamOutline />}</button>;

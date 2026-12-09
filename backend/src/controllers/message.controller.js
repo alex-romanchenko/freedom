@@ -25,6 +25,7 @@ const {
   recordGroupMessageMentions,
 } = require('../models/message.model');
 const { areUsersBlocked } = require('../models/safety.model');
+const { pendingMessageRequests, resolveMessageRequest } = require('../models/messageRequest.model');
 const {
   getFcmTokensByUserId,
   getUserById,
@@ -47,6 +48,49 @@ function notificationText(message) {
       : message.file_name || 'File';
   }
   return 'New message';
+}
+
+const requestNotification = {
+  uk: 'Вам надійшов запит на повідомлення. Відкрити?',
+  ru: 'Вам пришёл запрос на сообщение. Открыть?',
+  en: 'You received a message request. Open it?',
+};
+
+async function deliverPrivateMessage(io, conversation, senderId, recipientId, message) {
+  const conversationId = conversation.id;
+  const payload = { conversationId, message };
+  if (Number(senderId) === Number(recipientId)) {
+    io.to(`user_${senderId}`).emit('newMessage', payload);
+    return;
+  }
+
+  const pending = (await pendingMessageRequests(recipientId, conversationId)).length > 0;
+  if (await areUsersBlocked(senderId, recipientId)) return;
+  const recipientPayload = pending ? {
+    conversationId,
+    messageRequest: true,
+    message: {
+      id: message.id,
+      sender_id: senderId,
+      display_name: message.display_name,
+      username: message.username,
+      avatar: message.avatar,
+    },
+  } : payload;
+  io.to(`user_${senderId}`).emit('newMessage', payload);
+  io.to(`user_${recipientId}`).emit('newMessage', recipientPayload);
+
+  if (!(pending || !isUserInConversation(io, recipientId, conversationId))
+      || await isConversationNotificationsMuted(conversationId, recipientId)) return;
+  const title = message.display_name || message.username || 'Freedom';
+  const recipient = pending ? await getUserById(recipientId) : null;
+  await sendMessagePush({
+    userId: recipientId,
+    title,
+    body: pending ? (requestNotification[recipient?.language] || requestNotification.en) : notificationText(message),
+    data: pending ? { conversationId, senderId, messageRequest: true }
+      : { conversationId, ...notificationPayloadForMessage(message) },
+  });
 }
 
 function notificationMediaType(message) {
@@ -352,10 +396,6 @@ const message = await createMessage({
 
 const io = req.app.get('io');
 
-const conversationRoom = io.sockets.adapter.rooms.get(
-  `conversation_${conversation.id}`
-);
-
 const userRoom = isSavedMessage
   ? null
   : io.sockets.adapter.rooms.get(`user_${userId}`);
@@ -371,34 +411,7 @@ if (userRoom) {
   }
 }
 
-const payload = {
-  conversationId: conversation.id,
-  message: finalMessage,
-};
-
-io.to(`conversation_${conversation.id}`).emit('newMessage', payload);
-
-emitMessageToUserDevices(io, senderId, conversationRoom, payload);
-
-if (!isSavedMessage && userRoom) {
-  emitMessageToUserDevices(io, userId, conversationRoom, payload);
-}
-
-  if (
-    !isSavedMessage &&
-    !isUserInConversation(io, userId, conversation.id) &&
-    !(await isConversationNotificationsMuted(conversation.id, userId))
-  ) {
-  await sendMessagePush({
-    userId,
-    title: fullMessage.display_name || fullMessage.username || 'Freedom',
-    body: notificationText(fullMessage),
-    data: {
-      conversationId: conversation.id,
-      ...notificationPayloadForMessage(fullMessage),
-    },
-  });
-}
+    await deliverPrivateMessage(io, conversation, senderId, userId, finalMessage);
 
     res.status(201).json({
       message: 'Message sent successfully',
@@ -407,6 +420,7 @@ if (!isSavedMessage && userRoom) {
     });
   } catch (error) {
     console.error('Error sending message:', error);
+    if (error.code === '42501') return res.status(403).json({ message: error.message });
 
     res.status(500).json({
       message: 'Error sending message',
@@ -549,6 +563,7 @@ async function markAsRead(req, res) {
   try {
     const userId = req.user.id;
     const { conversationId } = req.params;
+    if ((await pendingMessageRequests(userId, conversationId)).length) return res.json({ pending: true });
 
     await markConversationAsRead(conversationId, userId);
 
@@ -585,7 +600,17 @@ async function getConversations(req, res) {
 
     const conversations = await getUserConversations(userId);
 
-    res.json(conversations);
+    res.json(conversations.map((chat) => {
+      if (!chat.message_request) return chat;
+      return Object.fromEntries([
+        ...Object.entries(chat).map(([key, value]) => [
+          key, key.startsWith('last_message_') && !key.endsWith('_at')
+            ? (key === 'last_message_media_previews' ? [] : null) : value,
+        ]),
+        ['message_request', true],
+        ['reaction_preview', null],
+      ]);
+    }));
   } catch (error) {
     res.status(500).json({
       message: 'Error getting conversations',
@@ -598,7 +623,6 @@ async function getMessages(req, res) {
   try {
     const { conversationId } = req.params;
     const { before, after, limit } = req.query;
-
     const messages = await getMessagesByConversation(
       conversationId,
       before || null,
@@ -614,6 +638,25 @@ async function getMessages(req, res) {
       error: error.message,
     });
   }
+}
+
+async function getMessageRequest(req, res) {
+  const pending = await pendingMessageRequests(req.user.id, req.params.conversationId);
+  return res.json({ pending: pending.length > 0 });
+}
+
+async function updateMessageRequest(req, res) {
+  const { conversationId } = req.params;
+  const { action } = req.body || {};
+  if (!['open', 'block'].includes(action)) return res.sendStatus(400);
+  const otherId = await resolveMessageRequest(conversationId, req.user.id, action);
+  if (otherId === null) return res.sendStatus(409);
+  const io = req.app.get('io');
+  io.to(`user_${req.user.id}`).emit('messageRequestResolved', { conversationId, action });
+  if (action === 'block') {
+    io.to(`user_${otherId}`).emit('conversationCleared', { conversationId });
+  }
+  return res.json({ pending: false });
 }
 
 async function getReadReceipts(req, res) {
@@ -634,6 +677,7 @@ async function getReadReceipts(req, res) {
 
 async function getImages(req, res) {
   try {
+    if ((await pendingMessageRequests(req.user.id, req.params.conversationId)).length) return res.json([]);
     const images = await getConversationImages(
       req.params.conversationId,
       req.user.id
@@ -654,6 +698,7 @@ async function getImages(req, res) {
 
 async function getAttachments(req, res) {
   try {
+    if ((await pendingMessageRequests(req.user.id, req.params.conversationId)).length) return res.json([]);
     const attachments = await getConversationAttachments(
       req.params.conversationId,
       req.user.id
@@ -862,34 +907,7 @@ async function forwardMessage(req, res) {
         }
       }
 
-      const payload = {
-        conversationId: targetConversation.id,
-        message: finalMessage,
-      };
-
-      io.to(`conversation_${targetConversation.id}`).emit('newMessage', payload);
-
-      emitMessageToUserDevices(io, senderId, conversationRoom, payload);
-
-      if (!isSavedMessage && userRoom) {
-        emitMessageToUserDevices(io, userId, conversationRoom, payload);
-      }
-
-      if (
-        !isSavedMessage &&
-        !isUserInConversation(io, userId, targetConversation.id) &&
-        !(await isConversationNotificationsMuted(targetConversation.id, userId))
-      ) {
-        await sendMessagePush({
-          userId,
-          title: fullMessage.display_name || fullMessage.username || 'Freedom',
-          body: notificationText(fullMessage),
-          data: {
-            conversationId: targetConversation.id,
-            ...notificationPayloadForMessage(fullMessage),
-          },
-        });
-      }
+      await deliverPrivateMessage(io, targetConversation, senderId, userId, finalMessage);
     }
 
     res.status(201).json({
@@ -898,6 +916,7 @@ async function forwardMessage(req, res) {
     });
   } catch (error) {
     console.error('Error forwarding message:', error);
+    if (error.code === '42501') return res.status(403).json({ message: error.message });
     res.status(500).json({
       message: 'Error forwarding message',
       error: error.message,
@@ -992,6 +1011,7 @@ async function deleteConversation(req, res) {
   try {
     const userId = req.user.id;
     const { conversationId } = req.params;
+    if ((await pendingMessageRequests(userId, conversationId)).length) return res.sendStatus(409);
 
     await deleteConversationById(conversationId, userId);
 
@@ -1018,6 +1038,7 @@ async function clearConversation(req, res) {
   try {
     const userId = req.user.id;
     const { conversationId } = req.params;
+    if ((await pendingMessageRequests(userId, conversationId)).length) return res.sendStatus(409);
 
     const clearedMessages = await clearConversationById(conversationId, userId);
 
@@ -1048,6 +1069,8 @@ module.exports = {
   sendMessage,
   getConversations,
   getMessages,
+  getMessageRequest,
+  updateMessageRequest,
   getImages,
   getAttachments,
   getNotificationSettings,

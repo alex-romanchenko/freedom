@@ -14,6 +14,14 @@ export async function likePostApi(postId) {
   await api.post(`/posts/${postId}/like`);
 }
 
+export async function getPostLikesApi(postId, { search, limit, offset, signal }) {
+  const res = await api.get(`/posts/${postId}/likes`, {
+    params: { search, limit, offset },
+    signal,
+  });
+  return res.data;
+}
+
 export async function unlikePostApi(postId) {
   await api.delete(`/posts/${postId}/like`);
 }

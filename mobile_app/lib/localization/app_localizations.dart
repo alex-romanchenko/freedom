@@ -185,6 +185,15 @@ class AppStrings {
       'tip_music_player_description':
           'Create playlists, add music from your phone and control playback.',
       'chats': 'Chats',
+      'message_request': 'Message request',
+      'message_request_description':
+          '{name} sent you a message and is not in your friends list.',
+      'message_request_notification':
+          'You received a message request. Open it?',
+      'message_request_open': 'Open',
+      'message_request_block': 'Block and delete',
+      'message_request_error':
+          'Could not update the message request. Try again.',
       'groups': 'Groups',
       'search_chats': 'Search chats',
       'no_chat_results': 'No chats found',
@@ -517,6 +526,14 @@ class AppStrings {
       'tip_music_player_description':
           'Створюйте плейлисти, додавайте музику з телефона та керуйте відтворенням.',
       'chats': 'Чати',
+      'message_request': 'Запит на повідомлення',
+      'message_request_description':
+          'Ви отримали повідомлення від {name}. Цього користувача немає у вашому списку друзів.',
+      'message_request_notification':
+          'Вам надійшов запит на повідомлення. Відкрити?',
+      'message_request_open': 'Відкрити',
+      'message_request_block': 'Заблокувати й видалити',
+      'message_request_error': 'Не вдалося обробити запит. Спробуйте ще раз.',
       'groups': 'Групи',
       'search_chats': 'Пошук чатів',
       'no_chat_results': 'Чати не знайдено',
@@ -840,6 +857,15 @@ class AppStrings {
       'tip_music_player_description':
           'Создавайте плейлисты, добавляйте музыку с телефона и управляйте воспроизведением.',
       'chats': 'Чаты',
+      'message_request': 'Запрос на сообщение',
+      'message_request_description':
+          'Вы получили сообщение от {name}. Этого пользователя нет в вашем списке друзей.',
+      'message_request_notification':
+          'Вам пришёл запрос на сообщение. Открыть?',
+      'message_request_open': 'Открыть',
+      'message_request_block': 'Заблокировать и удалить',
+      'message_request_error':
+          'Не удалось обработать запрос. Попробуйте ещё раз.',
       'groups': 'Группы',
       'search_chats': 'Поиск чатов',
       'no_chat_results': 'Чаты не найдены',

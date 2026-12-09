@@ -85,28 +85,27 @@
 
 /* BACK BUTTON */
 
-/* Animate desktop labels without removing them from the layout immediately. */
 @media (min-width: 1025px) {
   .desktop-layout:not(.chat-mode) .left-sidebar {
     padding-left: 16px;
     padding-right: 16px;
   }
 
-  .desktop-layout:not(.chat-mode) .sidebar-link span:not(.nav-badge) {
-    flex-shrink: 0;
+  .desktop-layout:not(.chat-mode) .sidebar-link:has(> .nav-badge) {
+    padding-inline: 12px;
   }
 
-  .desktop-layout {
-    transition: grid-template-columns 320ms ease;
+  .desktop-layout:not(.chat-mode) .sidebar-link > .nav-badge {
+    margin-inline-start: auto;
   }
 
-  .desktop-layout.chat-mode {
-    grid-template-columns: 82px minmax(0, 1fr) 0px;
+  .desktop-layout:not(.chat-mode) .sidebar-link > span:not(.nav-badge) {
+    min-width: 0;
+    text-overflow: ellipsis;
   }
 
   .desktop-layout .left-sidebar {
     min-width: 0;
-    transition: padding 320ms ease;
   }
 
   .desktop-layout .left-sidebar .sidebar-link {
@@ -120,7 +119,7 @@
     transform: translateX(0);
     white-space: nowrap;
     overflow: hidden;
-    transition: max-width 320ms ease, opacity 220ms ease, transform 320ms ease;
+    transition: opacity 160ms ease, transform 160ms ease;
   }
 
   .desktop-layout.chat-mode .left-sidebar .sidebar-link span:not(.nav-badge) {

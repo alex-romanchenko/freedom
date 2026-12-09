@@ -6,12 +6,7 @@ import {
   deletePostApi,
 } from '../api/postsApi';
 import { getFileUrl } from '../api/fileUrl';
-import {
-  IoHeartOutline,
-  IoHeart,
-  IoChatbubbleOutline,
-  IoShareSocialOutline,
-} from 'react-icons/io5';
+import PostEngagement from './PostEngagement';
 import { t } from '../utils/i18n';
 
 function PostCard({
@@ -19,6 +14,7 @@ function PostCard({
   onUserClick,
   onPostClick,
   canManage = false,
+  canReport = false,
   onPostChanged,
   language,
 }) {
@@ -58,23 +54,6 @@ function PostCard({
     onPostChanged && onPostChanged();
   };
 
-  const sharePost = async (event) => {
-    event.stopPropagation();
-    const text = [
-      post.text,
-      post.image && getFileUrl(post.image),
-      post.video && getFileUrl(post.video),
-    ].filter(Boolean).join('\n');
-    try {
-      if (navigator.share) {
-        await navigator.share({ text });
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-      }
-    } catch (error) {
-      if (error?.name !== 'AbortError') console.error('Share post error:', error);
-    }
-  };
  
 
   return (
@@ -166,42 +145,17 @@ function PostCard({
         )}
              
 
-        <br />
-        <br />
-
-        <div
-          style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            className={`like-btn ${liked ? 'liked' : ''}`}
-            onClick={handleLike}
-          >
-            {liked ? <IoHeart /> : <IoHeartOutline />}
-          </button>
-
-          <span className="username">{likesCount}</span>
-
-          <button
-            className="post-inline-action"
-            aria-label={t('comment', language)}
-            onClick={(event) => {
-              event.stopPropagation();
-              onPostClick && onPostClick(post);
-            }}
-          >
-            <IoChatbubbleOutline />
-          </button>
-          <span className="username">{post.comments_count || 0}</span>
-
-          <button
-            className="post-inline-action"
-            aria-label={t('share', language)}
-            onClick={sharePost}
-          >
-            <IoShareSocialOutline />
-          </button>
-        </div>
+        <PostEngagement
+          post={post}
+          liked={liked}
+          likesCount={likesCount}
+          commentsCount={post.comments_count || 0}
+          canReport={canReport && !canManage}
+          language={language}
+          onLike={handleLike}
+          onComment={() => onPostClick?.(post)}
+          onUserClick={onUserClick}
+        />
       </div>
 
       {showDeleteConfirm && (
